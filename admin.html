@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel de administración · El Rincón de la Limpieza</title>
+<link rel="icon" href="img/pulgar.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2a1c17; --ink-2:#5f514b; --muted:#8d817b;
+    --pink:#c9336f; --pink-dark:#b02a5f; --pink-2:#e8739a; --pink-soft:#fdecf2;
+    --yellow:#f7c948; --yellow-soft:#fff7dc;
+    --bg:#ffffff; --bg-2:#faf7f4; --line:#ece5df;
+    --ok:#1f9d55; --danger:#d93a3a;
+    --shadow:0 10px 30px rgba(42,28,23,.08);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0; background:var(--bg-2); color:var(--ink); font-family:'Poppins', system-ui, sans-serif; font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased}
+  h1,h2,h3{font-family:'Fredoka', 'Poppins', sans-serif; font-weight:600; margin:0; line-height:1.2}
+  input,select,textarea,button{font:inherit; color:inherit}
+  img{max-width:100%; display:block}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 18px}
+
+  /* Botones */
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:0 20px; border-radius:999px; border:2px solid var(--pink); background:var(--pink); color:#fff; font-weight:600; font-size:14px; cursor:pointer; transition:background .15s, border-color .15s, transform .1s; white-space:nowrap}
+  .btn:hover{background:var(--pink-dark); border-color:var(--pink-dark)}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:#fff; color:var(--ink); border-color:var(--line)}
+  .btn.ghost:hover{border-color:var(--ink)}
+  .btn.danger{background:#fff; color:var(--danger); border-color:#f3c9c9}
+  .btn.danger:hover{background:var(--danger); color:#fff; border-color:var(--danger)}
+  .btn.small{min-height:34px; padding:0 14px; font-size:12.5px}
+  .btn:disabled{opacity:.55; cursor:not-allowed}
+  .btn.block{width:100%}
+  .link{background:none; border:0; padding:0; color:var(--pink); font-weight:600; cursor:pointer; font-size:13px}
+
+  /* Campos */
+  .field{margin-bottom:16px}
+  .field > label, .label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-2); margin-bottom:6px}
+  .field input[type=text], .field input[type=email], .field input[type=password], .field input[type=number], .field select, .field textarea{
+    width:100%; border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:11px 13px; outline:none; transition:border-color .15s
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--pink-2)}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .hint{font-size:12px; color:var(--muted); margin:-6px 0 14px}
+  .checkline{display:flex; align-items:flex-start; gap:9px; margin-bottom:12px; font-size:13.5px; cursor:pointer}
+  .checkline input{margin-top:4px; accent-color:var(--pink)}
+  .chips-check{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px}
+  .chips-check label{display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:12.5px; cursor:pointer}
+  .chips-check input{accent-color:var(--pink)}
+  .chips-check label:has(input:checked){border-color:var(--pink-2); background:var(--pink-soft)}
+
+  /* LOGIN */
+  .login-view{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:linear-gradient(160deg, var(--pink-soft), var(--yellow-soft))}
+  .login-card{width:100%; max-width:380px; background:#fff; border-radius:24px; padding:30px 30px 26px; box-shadow:var(--shadow); text-align:center}
+  .login-card .masc{width:92px; margin:-74px auto 6px}
+  .login-card .logo{height:58px; margin:0 auto 6px}
+  .login-card small{display:block; color:var(--muted); font-size:12px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:22px}
+  .login-card form{text-align:left}
+  .login-msg{font-size:13px; margin-top:12px; min-height:18px; text-align:center}
+  .login-msg.err{color:var(--danger)} .login-msg.ok{color:var(--ok)}
+  .login-foot{margin-top:14px; text-align:center}
+
+  /* ADMIN */
+  .topbar{position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid var(--line); box-shadow:0 2px 12px rgba(42,28,23,.04)}
+  .topbar .wrap{display:flex; align-items:center; justify-content:space-between; gap:14px; height:66px}
+  .brand{display:flex; align-items:center; gap:10px}
+  .brand img{height:40px; width:auto}
+  .brand span{font-family:'Fredoka', sans-serif; font-weight:600; font-size:15px; color:var(--pink); background:var(--pink-soft); padding:3px 10px; border-radius:999px}
+  .who{display:flex; align-items:center; gap:12px; font-size:13px; color:var(--muted)}
+  .who a{color:var(--ink-2); font-weight:600}
+  @media (max-width:640px){ .who .email{display:none} .brand span{display:none} }
+
+  .grid2{display:grid; grid-template-columns:1fr 1.15fr; gap:28px; align-items:start; padding:28px 18px 70px}
+  @media (max-width:940px){ .grid2{grid-template-columns:1fr} }
+  .panel{background:#fff; border:1px solid var(--line); border-radius:20px; padding:24px; box-shadow:var(--shadow)}
+  .panel h2{font-size:21px; margin-bottom:18px; display:flex; align-items:center; gap:10px}
+  .panel h2 .badge{font-family:'Poppins'; font-size:12px; font-weight:600; background:var(--yellow-soft); color:var(--ink-2); padding:2px 10px; border-radius:999px}
+  .sticky-col{position:sticky; top:86px}
+  @media (max-width:940px){ .sticky-col{position:static} }
+
+  .tabs{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap}
+  .tab-btn{padding:9px 16px; border-radius:999px; border:1.5px solid var(--line); background:#fff; color:var(--ink-2); font-weight:600; font-size:13px; cursor:pointer}
+  .tab-btn.active{background:var(--ink); border-color:var(--ink); color:#fff}
+
+  .box{border:1.5px dashed var(--line); border-radius:14px; padding:14px; margin-bottom:16px; background:var(--bg-2)}
+  .box h3{font-size:15px; margin-bottom:10px}
+
+  /* Fotos */
+  .drop{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:2px dashed var(--pink-2); background:var(--pink-soft); border-radius:16px; padding:18px; text-align:center; cursor:pointer; font-size:13.5px; color:var(--ink-2); transition:background .15s}
+  .drop:hover, .drop.over{background:#fbdbe7}
+  .drop b{color:var(--pink)}
+  .drop .up-status{font-size:12px; color:var(--muted)}
+  #photoList{display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 6px}
+  .photo-thumb{position:relative; width:78px; height:78px; border-radius:12px; overflow:hidden; border:2px solid var(--line); background:#fff; cursor:pointer}
+  .photo-thumb img{width:100%; height:100%; object-fit:cover}
+  .photo-thumb .rm{position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:50%; background:rgba(42,28,23,.75); color:#fff; border:none; font-size:12px; line-height:1; cursor:pointer}
+  .photo-thumb.primary{border-color:var(--pink)}
+  .photo-thumb.primary::after{content:"Principal"; position:absolute; bottom:0; left:0; right:0; background:var(--pink); color:#fff; font-size:10px; text-align:center; font-weight:700; padding:2px 0}
+
+  /* Combo */
+  .combo-row{display:grid; grid-template-columns:1fr 78px 30px; gap:8px; align-items:center; margin-bottom:8px}
+  .combo-row select, .combo-row input{border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:8px 10px; font-size:13px; width:100%}
+  .combo-row .x{background:none; border:none; color:var(--danger); font-size:17px; cursor:pointer}
+  .combo-sum{font-size:12.5px; color:var(--ink-2); margin:4px 0 10px}
+
+  .form-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px}
+  .status-msg{font-size:13px; margin-top:10px; min-height:18px}
+  .status-msg.ok{color:var(--ok)} .status-msg.err{color:var(--danger)}
+
+  /* Lista */
+  .list-tools{display:grid; grid-template-columns:1fr 190px; gap:10px; margin-bottom:14px}
+  @media (max-width:520px){ .list-tools{grid-template-columns:1fr} }
+  .list-tools input, .list-tools select{border:1.5px solid var(--line); border-radius:12px; padding:10px 13px; background:#fff; width:100%; outline:none}
+  .prod-row{display:flex; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:14px; margin-bottom:8px; background:#fff; transition:border-color .15s}
+  .prod-row:hover{border-color:var(--pink-2)}
+  .prod-row.editing{border-color:var(--pink); background:var(--pink-soft)}
+  .prod-row .th{width:52px; height:52px; border-radius:10px; object-fit:cover; background:var(--bg-2); flex:none; display:flex; align-items:center; justify-content:center; font-size:24px; overflow:hidden}
+  .prod-row .th img{width:100%; height:100%; object-fit:cover}
+  .prod-info{flex:1; min-width:0}
+  .prod-name{font-weight:600; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .prod-meta{font-size:12px; color:var(--muted)}
+  .tag{display:inline-block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; padding:2px 7px; border-radius:6px; margin-left:4px; vertical-align:2px}
+  .tag.out{background:var(--danger); color:#fff}
+  .tag.off{background:var(--yellow); color:var(--ink)}
+  .tag.new{background:#e3f0fb; color:#1d5f99}
+  .tag.top{background:var(--pink-soft); color:var(--pink)}
+  .prod-row .btns{display:flex; gap:6px; flex:none}
+  @media (max-width:520px){ .prod-row{flex-wrap:wrap} .prod-row .btns{width:100%} .prod-row .btns .btn{flex:1} }
+  .empty{text-align:center; color:var(--muted); padding:26px 10px}
+  .empty img{width:90px; margin:0 auto 8px}
+
+  /* Carga rápida */
+  .batch-row{display:grid; grid-template-columns:56px 1fr 110px 1fr 28px; gap:8px; align-items:center; margin-bottom:8px}
+  .batch-row img{width:56px; height:56px; border-radius:10px; object-fit:cover; border:1px solid var(--line)}
+  .batch-row input, .batch-row select{border:1.5px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; width:100%; background:#fff}
+  .batch-row .x{background:none; border:none; color:var(--danger); font-size:17px; cursor:pointer}
+  @media (max-width:640px){ .batch-row{grid-template-columns:56px 1fr 28px} .batch-row .bp, .batch-row .bc{grid-column:2 / 3} }
+
+  .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:12px 20px; border-radius:999px; font-size:14px; font-weight:500; opacity:0; pointer-events:none; transition:.25s; z-index:50; box-shadow:var(--shadow)}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div class="login-view" id="loginView" hidden>
+  <div class="login-card">
+    <img class="masc" src="img/saludo.png" alt="">
+    <img class="logo" src="logo.png" alt="El Rincón de la Limpieza">
+    <small>Panel de administración</small>
+
+    <form id="loginForm">
+      <div class="field"><label for="email">Email</label><input type="email" id="email" required autocomplete="username"></div>
+      <div class="field"><label for="password">Contraseña</label><input type="password" id="password" required autocomplete="current-password"></div>
+      <button type="submit" class="btn block" id="loginBtn">Entrar</button>
+    </form>
+
+    <form id="resetForm" hidden>
+      <p class="hint" style="margin:0 0 14px">Escribí tu email y te mandamos un link para elegir una contraseña nueva.</p>
+      <div class="field"><label for="resetEmail">Email</label><input type="email" id="resetEmail" required autocomplete="username"></div>
+      <button type="submit" class="btn block" id="resetBtn">Mandarme el link</button>
+    </form>
+
+    <form id="newPassForm" hidden>
+      <p class="hint" style="margin:0 0 14px">Elegí tu contraseña para entrar al panel. Mínimo 8 caracteres.</p>
+      <div class="field"><label for="newPass">Contraseña nueva</label><input type="password" id="newPass" required minlength="8" autocomplete="new-password"></div>
+      <div class="field"><label for="newPass2">Repetila</label><input type="password" id="newPass2" required minlength="8" autocomplete="new-password"></div>
+      <button type="submit" class="btn block" id="newPassBtn">Guardar contraseña y entrar</button>
+    </form>
+
+    <div class="login-msg" id="loginMsg"></div>
+    <div class="login-foot">
+      <button type="button" class="link" id="toReset">¿Te olvidaste la contraseña?</button>
+      <button type="button" class="link" id="toLogin" hidden>Volver a entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL ===== -->
+<div id="adminView" hidden>
+  <header class="topbar">
+    <div class="wrap">
+      <div class="brand"><img src="logo.png" alt="El Rincón de la Limpieza"><span>Panel</span></div>
+      <div class="who">
+        <a href="/" target="_blank" rel="noopener">Ver la web ↗</a>
+        <span class="email" id="userEmail"></span>
+        <button class="btn ghost small" id="logoutBtn">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap grid2">
+    <div class="sticky-col">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabSingle">Uno por uno</button>
+        <button type="button" class="tab-btn" id="tabBatch">Carga rápida (varias fotos)</button>
+      </div>
+
+      <!-- Uno por uno -->
+      <div class="panel" id="singlePanel">
+        <h2 id="formTitle">Agregar producto</h2>
+        <form id="productForm" autocomplete="off">
+          <div class="field"><label for="fName">Nombre</label><input type="text" id="fName" required placeholder="Ej: Lavandina concentrada 1 L"></div>
+
+          <div class="field"><label for="fCategory">Categoría</label><select id="fCategory" required></select></div>
+
+          <div class="field" id="extraField"><span class="label">También mostrarlo en (opcional)</span>
+            <div id="fExtraCats" class="chips-check"></div>
+          </div>
+
+          <div class="row2">
+            <div class="field"><label for="fPrice">Precio</label><input type="number" id="fPrice" min="0" step="1" placeholder="1200"></div>
+            <div class="field"><label for="fBefore">Precio anterior (opcional)</label><input type="number" id="fBefore" min="0" step="1" placeholder="1500"></div>
+          </div>
+          <p class="hint">Si ponés un precio anterior más alto, el producto aparece en <b>Ofertas</b> con el % de descuento.</p>
+
+          <!-- Datos del combo (solo si la categoría es Combos) -->
+          <div class="box" id="comboBox" hidden>
+            <h3>🎁 Qué trae el combo</h3>
+            <div id="comboRows"></div>
+            <button type="button" class="btn ghost small" id="addComboRow">+ Agregar producto al combo</button>
+            <p class="combo-sum" id="comboSum"></p>
+            <div class="field"><label for="fSubtitle">Frase corta</label><input type="text" id="fSubtitle" placeholder="Ej: Para la limpieza de todos los días"></div>
+            <div class="row2">
+              <div class="field"><label for="fBadge">Cartel (opcional)</label><input type="text" id="fBadge" placeholder="Ej: El más pedido"></div>
+              <div class="field" style="display:flex; align-items:flex-end"><label class="checkline" style="margin-bottom:12px"><input type="checkbox" id="fFeatured"> Destacarlo</label></div>
+            </div>
+          </div>
+
+          <div class="field"><span class="label">Etiquetas</span>
+            <div class="chips-check">
+              <label><input type="checkbox" id="fNew"> ✨ Nuevo</label>
+              <label><input type="checkbox" id="fTop"> ⭐ Más vendido</label>
+            </div>
+          </div>
+
+          <div class="field"><label for="fDesc">Descripción (opcional)</label><textarea id="fDesc" rows="3" placeholder="Ej: Desinfecta y blanquea. Ideal para pisos, baños y cocina."></textarea></div>
+
+          <div class="field"><label for="fSales">Ventas (opcional, para ordenar los más vendidos)</label><input type="number" id="fSales" min="0" step="1" placeholder="0"></div>
+
+          <label class="checkline"><input type="checkbox" id="fOutOfStock"> <span><b>Sin stock</b>: sigue apareciendo en la web, marcado como "Sin stock" y sin poder agregarse al pedido.</span></label>
+
+          <div class="field">
+            <span class="label">Fotos</span>
+            <label class="drop" id="drop">
+              <span>📷 <b>Elegí fotos</b> o arrastralas acá</span>
+              <span class="up-status" id="upStatus">Podés subir varias. Tocá una foto para que sea la principal.</span>
+              <input type="file" id="fPhoto" accept="image/*" multiple hidden>
+            </label>
+            <div id="photoList"></div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" id="saveBtn">Guardar producto</button>
+            <button type="button" class="btn ghost" id="cancelEditBtn" hidden>Cancelar edición</button>
+          </div>
+          <div class="status-msg" id="saveMsg"></div>
+        </form>
+      </div>
+
+      <!-- Carga rápida -->
+      <div class="panel" id="batchPanel" hidden>
+        <h2>Carga rápida</h2>
+        <p class="hint" style="margin-top:-8px">Elegí varias fotos de una vez, completá nombre y precio de cada una y guardalas todas juntas. Después podés editar cada producto para sumarle descripción, etiquetas, etc.</p>
+        <div class="field"><label for="batchCategory">Categoría para todas (después la podés cambiar en cada una)</label><select id="batchCategory"></select></div>
+        <label class="drop" id="batchDrop">
+          <span>📷 <b>Elegí las fotos</b> o arrastralas acá</span>
+          <span class="up-status" id="batchFilesLabel">Ningún archivo seleccionado</span>
+          <input type="file" id="batchFiles" accept="image/*" multiple hidden>
+        </label>
+        <div id="batchRows" style="margin-top:14px"></div>
+        <div class="form-actions"><button type="button" class="btn" id="batchSaveAll" hidden>Guardar todos</button></div>
+        <div class="status-msg" id="batchStatus"></div>
+      </div>
+    </div>
+
+    <!-- Lista -->
+    <div class="panel">
+      <h2>Productos cargados <span class="badge" id="prodCount">0</span></h2>
+      <div class="list-tools">
+        <input type="text" id="searchBox" placeholder="🔎 Buscar por nombre…">
+        <select id="catFilter"></select>
+      </div>
+      <div id="productsList"><p class="empty">Cargando…</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="supabase.js"></script>
+<script>
+/* ========= Conexión ========= */
+const SUPABASE_URL = "https://ibcfjqfvkycahchoomjr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_D8OnbZiUI5fkJHh4EgzKZA_5X7jgeZF";
+const CLOUD = "dbepkj4h";            // Cloudinary (fotos)
+const UPLOAD_PRESET = "rincon_admin"; // subida sin firma, carpeta "rincon"
+const UPLOAD_FOLDER = "rincon";
+
+// Si venimos del mail de invitación o de "olvidé mi contraseña", hay que pedirle una contraseña nueva.
+const authLinkType = (location.hash.match(/type=(invite|recovery)/) || [])[1] || null;
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ========= Categorías (las mismas que la web) ========= */
+const CATEGORIES = [
+  { id: "lavandinas", label: "Lavandinas y desinfectantes", emoji: "🧴" },
+  { id: "cocina",     label: "Cocina y vajilla",            emoji: "🍽️" },
+  { id: "ropa",       label: "Cuidado de la ropa",          emoji: "👕" },
+  { id: "pisos",      label: "Pisos y superficies",         emoji: "🧽" },
+  { id: "bano",       label: "Baño",                        emoji: "🚽" },
+  { id: "papel",      label: "Papeles y descartables",      emoji: "🧻" },
+  { id: "aromas",     label: "Aromatizantes",               emoji: "🌸" },
+  { id: "accesorios", label: "Escobas, trapos y baldes",    emoji: "🧹" },
+  { id: "combos",     label: "Combos",                      emoji: "🎁" },
+];
+const catOf = id => CATEGORIES.find(c => c.id === id) || { label: id, emoji: "🧼" };
+const catOptions = list => list.map(c => `<option value="${c.id}">${c.emoji} ${c.label}</option>`).join("");
+
+/* ========= Utilidades ========= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+const money = n => "$" + Math.round(Number(n) || 0).toLocaleString("es-AR");
+const img = (p, w) => `https://res.cloudinary.com/${CLOUD}/image/upload/f_auto,q_auto,w_${w}/${p.public_id}.${p.format}`;
+function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2600); }
+function setMsg(el, text, kind){ el.textContent = text || ""; el.className = el.className.replace(/\b(ok|err)\b/g, "").trim() + (kind ? " " + kind : ""); }
+
+$("#fCategory").innerHTML = catOptions(CATEGORIES);
+$("#batchCategory").innerHTML = catOptions(CATEGORIES.filter(c => c.id !== "combos"));
+$("#catFilter").innerHTML = `<option value="">Todas las categorías</option>` + catOptions(CATEGORIES) + `<option value="__out">⛔ Sin stock</option>`;
+
+let currentPhotos = [];   // [{public_id, format}] — la primera es la principal
+let comboRows = [];       // [{id, qty}]
+let editingId = null;
+let allProducts = [];
+let batchRows = [];       // [{file, name, price, category}]
+
+/* ========= Sesión ========= */
+function showLogin(mode){
+  $("#adminView").hidden = true; $("#loginView").hidden = false;
+  $("#loginForm").hidden = mode !== "login";
+  $("#resetForm").hidden = mode !== "reset";
+  $("#newPassForm").hidden = mode !== "newpass";
+  $("#toReset").hidden = mode !== "login";
+  $("#toLogin").hidden = mode !== "reset";
+  setMsg($("#loginMsg"), "");
+}
+function showAdmin(email){
+  $("#loginView").hidden = true; $("#adminView").hidden = false;
+  $("#userEmail").textContent = email || "";
+  loadProducts();
+}
+async function boot(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && authLinkType) { showLogin("newpass"); history.replaceState(null, "", location.pathname); return; }
+  if (session) showAdmin(session.user.email); else showLogin("login");
+}
+sb.auth.onAuthStateChange(event => { if (event === "PASSWORD_RECOVERY") showLogin("newpass"); });
+
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("#loginBtn"); btn.disabled = true; btn.textContent = "Entrando…";
+  const { data, error } = await sb.auth.signInWithPassword({ email: $("#email").value.trim(), password: $("#password").value });
+  btn.disabled = false; btn.textContent = "Entrar";
+  if (error) { setMsg($("#loginMsg"), "Email o contraseña incorrectos.", "err"); return; }
+  $("#password").value = "";
+  showAdmin(data.user.email);
+});
+$("#toReset").onclick = () => { $("#resetEmail").value = $("#email").value; showLogin("reset"); };
+$("#toLogin").onclick = () => showLogin("login");
+$("#resetForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("#resetBtn"); btn.disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail($("#resetEmail").value.trim(), { redirectTo: location.origin + location.pathname });
+  btn.disabled = false;
+  if (error) setMsg($("#loginMsg"), "No se pudo mandar el mail. Probá de nuevo en un rato.", "err");
+  else setMsg($("#loginMsg"), "¡Listo! Revisá tu mail (y la carpeta de spam).", "ok");
+});
+$("#newPassForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const p1 = $("#newPass").value, p2 = $("#newPass2").value;
+  if (p1 !== p2) { setMsg($("#loginMsg"), "Las dos contraseñas no coinciden.", "err"); return; }
+  const btn = $("#newPassBtn"); btn.disabled = true;
+  const { data, error } = await sb.auth.updateUser({ password: p1 });
+  btn.disabled = false;
+  if (error) { setMsg($("#loginMsg"), "No se pudo guardar: " + error.message, "err"); return; }
+  $("#newPass").value = $("#newPass2").value = "";
+  toast("¡Contraseña guardada!");
+  showAdmin(data.user.email);
+});
+$("#logoutBtn").onclick = async () => { await sb.auth.signOut(); showLogin("login"); };
+// Antes de guardar o borrar: si la sesión se venció, volver a pedir el login (lo cargado en el formulario no se pierde).
+async function ensureSession(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) return true;
+  showLogin("login");
+  setMsg($("#loginMsg"), "Se cerró la sesión. Volvé a entrar y tocá Guardar de nuevo.", "err");
+  return false;
+}
+boot();
+
+/* ========= Categorías extra ========= */
+function renderExtraCats(checked = []){
+  const primary = $("#fCategory").value;
+  $("#fExtraCats").innerHTML = CATEGORIES.filter(c => c.id !== primary && c.id !== "combos")
+    .map(c => `<label><input type="checkbox" value="${c.id}"${checked.includes(c.id) ? " checked" : ""}> ${c.emoji} ${c.label}</label>`).join("");
+}
+const checkedExtras = () => [...document.querySelectorAll("#fExtraCats input:checked")].map(i => i.value);
+$("#fCategory").addEventListener("change", () => { renderExtraCats(checkedExtras()); toggleComboBox(); });
+renderExtraCats();
+
+/* ========= Fotos (Cloudinary, sin firma) ========= */
+async function uploadFile(file){
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("upload_preset", UPLOAD_PRESET);
+  fd.append("folder", UPLOAD_FOLDER);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: "POST", body: fd });
+  const data = await res.json();
+  if (!data.public_id) throw new Error((data.error && data.error.message) || "upload failed");
+  return { public_id: data.public_id, format: data.format };
+}
+async function addPhotos(files){
+  files = [...files].filter(f => f.type.startsWith("image/"));
+  if (!files.length) return;
+  const st = $("#upStatus");
+  for (let i = 0; i < files.length; i++) {
+    st.textContent = `Subiendo foto ${i + 1} de ${files.length}…`;
+    try { currentPhotos.push(await uploadFile(files[i])); renderPhotoList(); }
+    catch (err) { st.textContent = "No se pudo subir una foto. Revisá la conexión y probá de nuevo."; return; }
+  }
+  st.textContent = "Listo. Tocá una foto para que sea la principal.";
+}
+function renderPhotoList(){
+  $("#photoList").innerHTML = currentPhotos.map((p, i) => `
+    <div class="photo-thumb${i === 0 ? " primary" : ""}" data-main="${i}" title="${i ? "Hacer principal" : "Foto principal"}">
+      <img src="${img(p, 160)}" alt="">
+      <button type="button" class="rm" data-rm="${i}" aria-label="Quitar foto">✕</button>
+    </div>`).join("");
+}
+$("#photoList").addEventListener("click", e => {
+  const rm = e.target.closest("[data-rm]");
+  if (rm) { currentPhotos.splice(+rm.dataset.rm, 1); renderPhotoList(); return; }
+  const m = e.target.closest("[data-main]");
+  if (m && +m.dataset.main > 0) { const [p] = currentPhotos.splice(+m.dataset.main, 1); currentPhotos.unshift(p); renderPhotoList(); }
+});
+$("#fPhoto").addEventListener("change", e => { addPhotos(e.target.files); e.target.value = ""; });
+function makeDrop(el, onFiles){
+  el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("over"); });
+  el.addEventListener("dragleave", () => el.classList.remove("over"));
+  el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("over"); onFiles(e.dataTransfer.files); });
+}
+makeDrop($("#drop"), addPhotos);
+
+/* ========= Combos ========= */
+const comboCandidates = () => allProducts.filter(p => p.category !== "combos" && p.id !== editingId).sort((a, b) => a.name.localeCompare(b.name));
+function toggleComboBox(){
+  const isCombo = $("#fCategory").value === "combos";
+  $("#comboBox").hidden = !isCombo;
+  $("#extraField").hidden = isCombo;
+  if (isCombo && !comboRows.length) { comboRows.push({ id: "", qty: 1 }); renderComboRows(); }
+}
+function renderComboRows(){
+  const opts = comboCandidates();
+  $("#comboRows").innerHTML = comboRows.map((r, i) => `
+    <div class="combo-row">
+      <select data-ci="${i}"><option value="">Elegí un producto…</option>${opts.map(p => `<option value="${p.id}"${String(p.id) === String(r.id) ? " selected" : ""}>${esc(p.name)} · ${money(p.price)}</option>`).join("")}</select>
+      <input type="number" min="1" step="1" value="${r.qty}" data-cq="${i}" aria-label="Cantidad">
+      <button type="button" class="x" data-cx="${i}" aria-label="Quitar">✕</button>
+    </div>`).join("");
+  updateComboSum();
+}
+function updateComboSum(){
+  const sum = comboRows.reduce((a, r) => { const p = allProducts.find(x => String(x.id) === String(r.id)); return a + (p ? (Number(p.price) || 0) * (r.qty || 1) : 0); }, 0);
+  $("#comboSum").innerHTML = sum ? `Comprando todo suelto sale <b>${money(sum)}</b>. Si el precio del combo es más bajo, la web muestra cuánto se ahorra.` : "";
+}
+$("#comboRows").addEventListener("change", e => {
+  if (e.target.dataset.ci) comboRows[+e.target.dataset.ci].id = e.target.value;
+  if (e.target.dataset.cq) comboRows[+e.target.dataset.cq].qty = Math.max(1, parseInt(e.target.value, 10) || 1);
+  updateComboSum();
+});
+$("#comboRows").addEventListener("click", e => { const x = e.target.closest("[data-cx]"); if (x) { comboRows.splice(+x.dataset.cx, 1); renderComboRows(); } });
+$("#addComboRow").onclick = () => { comboRows.push({ id: "", qty: 1 }); renderComboRows(); };
+
+/* ========= Guardar (alta / edición) ========= */
+$("#productForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("#saveMsg");
+  const name = $("#fName").value.trim();
+  const category = $("#fCategory").value;
+  const price = parseFloat($("#fPrice").value) || null;
+  const before = parseFloat($("#fBefore").value) || null;
+  if (!name) { setMsg(msg, "Escribí un nombre para el producto.", "err"); return; }
+  if (!price) { setMsg(msg, "Poné el precio.", "err"); return; }
+  const isCombo = category === "combos";
+  const items = isCombo ? comboRows.filter(r => r.id).map(r => [Number(r.id), r.qty || 1]) : null;
+  if (isCombo && !items.length) { setMsg(msg, "Elegí al menos un producto para el combo.", "err"); return; }
+  if (!isCombo && !currentPhotos.length) { setMsg(msg, "Subí al menos una foto.", "err"); return; }
+
+  const tags = [$("#fNew").checked && "nuevo", $("#fTop").checked && "top"].filter(Boolean);
+  const extras = isCombo ? [] : checkedExtras();
+  const row = {
+    name, category, price, price_before: before,
+    tags: tags.length ? tags : null,
+    description: $("#fDesc").value.trim() || null,
+    images: currentPhotos,
+    in_stock: !$("#fOutOfStock").checked,
+    sales_rank: parseInt($("#fSales").value, 10) || 0,
+    extra_categories: extras.length ? extras : null,
+    combo_items: items,
+    combo_subtitle: isCombo ? ($("#fSubtitle").value.trim() || null) : null,
+    combo_badge: isCombo ? ($("#fBadge").value.trim() || null) : null,
+    combo_featured: isCombo && $("#fFeatured").checked,
+  };
+
+  if (!(await ensureSession())) return;
+  const btn = $("#saveBtn"); btn.disabled = true; btn.textContent = "Guardando…";
+  const { data: saved, error } = editingId
+    ? await sb.from("products").update(row).eq("id", editingId).select("id")
+    : await sb.from("products").insert(row).select("id");
+  btn.disabled = false; btn.textContent = "Guardar producto";
+  if (error) { setMsg(msg, "Error al guardar: " + error.message, "err"); return; }
+  if (!saved || !saved.length) { setMsg(msg, "No se guardó: puede que el producto ya no exista o que se haya cerrado la sesión. Recargá la página.", "err"); return; }
+  toast(editingId ? "¡Cambios guardados!" : "¡Producto agregado!");
+  resetForm();
+  loadProducts();
+});
+
+function resetForm(){
+  $("#productForm").reset();
+  currentPhotos = []; renderPhotoList();
+  comboRows = []; $("#comboRows").innerHTML = ""; $("#comboSum").textContent = "";
+  editingId = null;
+  renderExtraCats(); toggleComboBox();
+  $("#formTitle").textContent = "Agregar producto";
+  $("#cancelEditBtn").hidden = true;
+  $("#upStatus").textContent = "Podés subir varias. Tocá una foto para que sea la principal.";
+  setMsg($("#saveMsg"), "");
+  document.querySelectorAll(".prod-row.editing").forEach(r => r.classList.remove("editing"));
+}
+$("#cancelEditBtn").onclick = resetForm;
+
+/* ========= Pestañas ========= */
+function showTab(batch){
+  $("#tabSingle").classList.toggle("active", !batch); $("#tabBatch").classList.toggle("active", batch);
+  $("#singlePanel").hidden = batch; $("#batchPanel").hidden = !batch;
+}
+$("#tabSingle").onclick = () => showTab(false);
+$("#tabBatch").onclick = () => showTab(true);
+
+/* ========= Carga rápida ========= */
+function addBatchFiles(files){
+  const cat = $("#batchCategory").value;
+  syncBatch();
+  [...files].filter(f => f.type.startsWith("image/")).forEach(file => batchRows.push({ file, url: URL.createObjectURL(file), name: "", price: "", category: cat }));
+  renderBatch();
+}
+$("#batchFiles").addEventListener("change", e => { addBatchFiles(e.target.files); e.target.value = ""; });
+makeDrop($("#batchDrop"), addBatchFiles);
+function syncBatch(){
+  document.querySelectorAll("#batchRows .batch-row").forEach((el, i) => {
+    if (!batchRows[i]) return;
+    batchRows[i].name = el.querySelector(".bn").value;
+    batchRows[i].price = el.querySelector(".bp").value;
+    batchRows[i].category = el.querySelector(".bc").value;
+  });
+}
+function renderBatch(){
+  const cats = CATEGORIES.filter(c => c.id !== "combos");
+  $("#batchRows").innerHTML = batchRows.map((r, i) => `
+    <div class="batch-row">
+      <img src="${r.url}" alt="">
+      <input type="text" class="bn" placeholder="Nombre" value="${esc(r.name)}">
+      <input type="number" class="bp" placeholder="Precio" min="0" step="1" value="${esc(r.price)}">
+      <select class="bc">${cats.map(c => `<option value="${c.id}"${c.id === r.category ? " selected" : ""}>${c.emoji} ${c.label}</option>`).join("")}</select>
+      <button type="button" class="x" data-bx="${i}" aria-label="Quitar">✕</button>
+    </div>`).join("");
+  $("#batchSaveAll").hidden = !batchRows.length;
+  $("#batchFilesLabel").textContent = batchRows.length ? `${batchRows.length} foto${batchRows.length === 1 ? "" : "s"} elegida${batchRows.length === 1 ? "" : "s"}` : "Ningún archivo seleccionado";
+}
+$("#batchRows").addEventListener("click", e => { const x = e.target.closest("[data-bx]"); if (x) { syncBatch(); batchRows.splice(+x.dataset.bx, 1); renderBatch(); } });
+$("#batchSaveAll").onclick = async () => {
+  syncBatch();
+  if (!batchRows.length) return;
+  const st = $("#batchStatus"), btn = $("#batchSaveAll");
+  const missing = batchRows.findIndex(r => !r.name.trim() || !(parseFloat(r.price) > 0));
+  if (missing >= 0) { setMsg(st, `Falta el nombre o el precio de la foto ${missing + 1}.`, "err"); return; }
+  btn.disabled = true;
+  const rows = [];
+  for (let i = 0; i < batchRows.length; i++) {
+    const r = batchRows[i];
+    setMsg(st, `Subiendo foto ${i + 1} de ${batchRows.length}…`);
+    try {
+      const photo = await uploadFile(r.file);
+      rows.push({ name: r.name.trim(), category: r.category, price: parseFloat(r.price), images: [photo] });
+    } catch (err) {
+      setMsg(st, `No se pudo subir la foto ${i + 1} ("${r.name}"). No se guardó nada todavía: revisá la conexión y probá de nuevo.`, "err");
+      btn.disabled = false; return;
+    }
+  }
+  setMsg(st, "Guardando productos…");
+  if (!(await ensureSession())) { btn.disabled = false; return; }
+  const { error } = await sb.from("products").insert(rows);
+  btn.disabled = false;
+  if (error) { setMsg(st, "Error al guardar: " + error.message, "err"); return; }
+  setMsg(st, `¡Listo! Se guardaron ${rows.length} productos.`, "ok");
+  batchRows = []; renderBatch();
+  loadProducts();
+};
+
+/* ========= Lista, edición y borrado ========= */
+async function loadProducts(){
+  const { data, error } = await sb.from("products").select("*").order("created_at", { ascending: false });
+  if (error) { $("#productsList").innerHTML = `<p class="empty">No se pudieron cargar los productos: ${esc(error.message)}</p>`; return; }
+  allProducts = data || [];
+  renderList();
+  if (!$("#comboBox").hidden) renderComboRows();
+}
+function renderList(){
+  const q = $("#searchBox").value.trim().toLowerCase();
+  const cf = $("#catFilter").value;
+  const list = allProducts.filter(p =>
+    (!q || p.name.toLowerCase().includes(q)) &&
+    (!cf || (cf === "__out" ? p.in_stock === false : p.category === cf || (p.extra_categories || []).includes(cf))));
+  $("#prodCount").textContent = allProducts.length;
+  if (!allProducts.length) { $("#productsList").innerHTML = `<div class="empty"><img src="img/caja-pensando.png" alt="">Todavía no hay productos cargados.<br>Mientras tanto, la web muestra los productos de ejemplo.</div>`; return; }
+  if (!list.length) { $("#productsList").innerHTML = `<p class="empty">No hay productos que coincidan.</p>`; return; }
+  $("#productsList").innerHTML = list.map(p => {
+    const c = catOf(p.category), i0 = p.images && p.images[0];
+    const tags = [
+      p.in_stock === false ? `<span class="tag out">Sin stock</span>` : "",
+      p.price_before && Number(p.price_before) > Number(p.price) ? `<span class="tag off">Oferta</span>` : "",
+      (p.tags || []).includes("nuevo") ? `<span class="tag new">Nuevo</span>` : "",
+      (p.tags || []).includes("top") ? `<span class="tag top">Más vendido</span>` : "",
+    ].join("");
+    return `<div class="prod-row${String(p.id) === String(editingId) ? " editing" : ""}">
+      <div class="th">${i0 ? `<img src="${img(i0, 120)}" alt="" loading="lazy">` : c.emoji}</div>
+      <div class="prod-info">
+        <div class="prod-name">${esc(p.name)}${tags}</div>
+        <div class="prod-meta">${c.emoji} ${esc(c.label)} · ${p.price ? money(p.price) : "sin precio"}</div>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn ghost small" data-edit="${p.id}">Editar</button>
+        <button type="button" class="btn danger small" data-del="${p.id}">Borrar</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+$("#productsList").addEventListener("click", e => {
+  const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+  if (ed) editProduct(ed.dataset.edit);
+  if (del) deleteProduct(del.dataset.del);
+});
+$("#searchBox").addEventListener("input", renderList);
+$("#catFilter").addEventListener("change", renderList);
+
+function editProduct(id){
+  const p = allProducts.find(x => String(x.id) === String(id));
+  if (!p) return;
+  resetForm();
+  showTab(false);
+  editingId = p.id;
+  $("#fName").value = p.name || "";
+  $("#fCategory").value = p.category || "";
+  $("#fPrice").value = p.price || "";
+  $("#fBefore").value = p.price_before || "";
+  $("#fDesc").value = p.description || "";
+  $("#fSales").value = p.sales_rank || "";
+  $("#fNew").checked = (p.tags || []).includes("nuevo");
+  $("#fTop").checked = (p.tags || []).includes("top");
+  $("#fOutOfStock").checked = p.in_stock === false;
+  renderExtraCats(p.extra_categories || []);
+  currentPhotos = (p.images || []).map(x => ({ ...x })); renderPhotoList();
+  comboRows = (p.combo_items || []).map(([pid, qty]) => ({ id: String(pid), qty }));
+  $("#fSubtitle").value = p.combo_subtitle || "";
+  $("#fBadge").value = p.combo_badge || "";
+  $("#fFeatured").checked = !!p.combo_featured;
+  toggleComboBox(); if (p.category === "combos") renderComboRows();
+  $("#formTitle").textContent = "Editar producto";
+  $("#cancelEditBtn").hidden = false;
+  renderList();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+async function deleteProduct(id){
+  const p = allProducts.find(x => String(x.id) === String(id));
+  const inCombos = allProducts.filter(c => (c.combo_items || []).some(([pid]) => String(pid) === String(id))).map(c => c.name);
+  const extra = inCombos.length ? `\n\nOjo: está incluido en ${inCombos.length === 1 ? "el combo" : "los combos"} ${inCombos.join(", ")}.` : "";
+  if (!confirm(`¿Seguro que querés borrar "${p ? p.name : "este producto"}"? No se puede deshacer.${extra}`)) return;
+  if (!(await ensureSession())) return;
+  const { data: gone, error } = await sb.from("products").delete().eq("id", id).select("id");
+  if (error) { toast("Error al borrar: " + error.message); return; }
+  if (!gone || !gone.length) { toast("No se pudo borrar. Recargá la página y probá de nuevo."); return; }
+  if (String(editingId) === String(id)) resetForm();
+  toast("Producto borrado");
+  loadProducts();
+}
+</script>
+</body>
+</html>

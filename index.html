@@ -276,6 +276,13 @@ nav.cats-nav a:hover{color:var(--pink);border-color:var(--pink)}
 .add-btn{width:100%;height:44px;border-radius:999px;background:var(--pink);color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}
 .add-btn:hover{background:#b02a5f}
 .add-btn svg{width:18px;height:18px}
+.add-btn.out,.add-btn.out:hover{background:var(--line);color:var(--muted);cursor:not-allowed}
+.tag.out{background:var(--muted);color:#fff}
+.combo-top .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.gal{display:flex;gap:8px;margin:-4px 0 4px;overflow-x:auto}
+.gal button{flex:none;width:58px;height:58px;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:#fff}
+.gal button.on{border-color:var(--pink)}
+.gal img{width:100%;height:100%;object-fit:cover}
 .stepper{display:flex;align-items:center;justify-content:space-between;height:44px;border-radius:999px;background:var(--pink-soft);overflow:hidden}
 .stepper button{width:44px;height:44px;font-size:22px;font-weight:600;color:var(--pink);display:grid;place-items:center}
 .stepper button:hover{background:rgba(201,51,111,.1)}
@@ -824,6 +831,59 @@ COMBOS.forEach(c => {
     desc: c.ideal + ". Incluye: " + c.incluye.map(([id, n]) => `${n} x ${PRODUCTOS.find(p => p.id === id).nombre}`).join(", ") + "." });
 });
 
+/* =========================================================
+   PRODUCTOS REALES — se cargan solos desde el panel (admin.html).
+   Si todavía no hay ninguno cargado, se muestran los de ejemplo.
+   ========================================================= */
+const SUPABASE_URL = "https://ibcfjqfvkycahchoomjr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_D8OnbZiUI5fkJHh4EgzKZA_5X7jgeZF";
+const CLOUD = "dbepkj4h";
+const cld = (im, w) => `https://res.cloudinary.com/${CLOUD}/image/upload/f_auto,q_auto,w_${w}/${im.public_id}.${im.format}`;
+const escHTML = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+const COMBO_MASCOTAS = ["img/pulgar.png", "img/baile.png", "img/super.png", "img/pulpo.png", "img/mega-combos.png", "img/escoba.png"];
+const COMBO_COLORES = ["#fff1c2", "#e3f4ea", "#e6ecfb", "#fde3ec", "#f4ece6"];
+
+function fromRow(r) {
+  const fotos = (r.images || []).map(im => cld(im, 700));
+  const precio = Number(r.price) || 0, antes = Number(r.price_before) || 0;
+  return {
+    id: "p" + r.id, nombre: escHTML(r.name), precio, antes: antes > precio ? antes : undefined,
+    cat: r.category, extraCats: r.extra_categories || [], etiquetas: r.tags || [],
+    desc: escHTML(r.description || ""), foto: fotos[0], fotos, sinStock: r.in_stock === false, ventas: r.sales_rank || 0,
+    _combo: r.category === "combos" ? r : null,
+  };
+}
+async function loadCatalog() {
+  try {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/products?select=*&order=created_at.desc`, { headers: { apikey: SUPABASE_KEY }, signal: ctrl.signal });
+    clearTimeout(t);
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!rows.length) return;                       // sin productos cargados: quedan los de ejemplo
+    const list = rows.map(fromRow);
+    const find = id => list.find(p => p.id === id);
+    let k = 0;
+    list.filter(p => p._combo).forEach(p => {
+      const r = p._combo;
+      p.combo = true; p.cat = "combos"; p.extraCats = [];
+      p.incluye = (r.combo_items || []).map(([id, n]) => ["p" + id, n]).filter(([id]) => find(id) && !find(id)._combo);
+      p.ideal = escHTML(r.combo_subtitle || ""); p.etiqueta = escHTML(r.combo_badge || ""); p.destacado = !!r.combo_featured;
+      p.mascota = COMBO_MASCOTAS[k % COMBO_MASCOTAS.length]; p.color = COMBO_COLORES[k % COMBO_COLORES.length]; k++;
+      if (p.incluye.some(([id]) => find(id).sinStock)) p.sinStock = true;  // si falta algo del combo, el combo tampoco se puede pedir
+      const suelto = p.incluye.reduce((a, [id, n]) => a + find(id).precio * n, 0);
+      if (!p.antes && suelto > p.precio) p.antes = suelto;
+      const incl = p.incluye.map(([id, n]) => `${n} x ${find(id).nombre}`).join(", ");
+      p.desc = [p.ideal, incl && "Incluye: " + incl + "."].filter(Boolean).join(". ");
+    });
+    list.forEach(p => delete p._combo);
+    PRODUCTOS.splice(0, PRODUCTOS.length, ...list.filter(p => !p.combo || p.incluye.length));
+    CONFIG.demo = false;
+    Object.keys(cart).forEach(id => { if (!byId(id)) delete cart[id]; });
+    saveCart();
+  } catch (e) { /* sin conexión con la base: quedan los de ejemplo */ }
+}
+
 /* ========================================================= */
 
 const ICONS = {
@@ -878,25 +938,27 @@ function comboHTML(p) {
   return `<article class="combo ${p.destacado ? "hot" : ""}">
     ${p.etiqueta ? `<span class="ribbon ${p.destacado && p.id !== "c1" ? "y" : ""}">${p.etiqueta}</span>` : ""}
     <div class="combo-top" data-open="${p.id}" style="background:${p.color}">
-      <span class="ring"></span>
+      ${p.foto ? `<img class="photo" src="${p.foto}" alt="${p.nombre}" loading="lazy">` : `<span class="ring"></span>
       <div class="emos">${comboEmojis(p).map(e => `<span>${e}</span>`).join("")}</div>
-      <img class="masc" src="${p.mascota}" alt="" loading="lazy">
+      <img class="masc" src="${p.mascota}" alt="" loading="lazy">`}
     </div>
     <div class="combo-bd">
       <h3 data-open="${p.id}">${p.nombre}</h3>
-      <p class="ideal">${p.ideal}</p>
+      ${p.ideal ? `<p class="ideal">${p.ideal}</p>` : ""}
       <ul class="combo-list">${p.incluye.map(([id, n]) => `<li><span><b>${n}</b> × ${byId(id).nombre}</span></li>`).join("")}</ul>
       <div class="combo-price"><span class="price">${fmt(p.precio)}</span>${p.antes ? `<span class="old">${fmt(p.antes)}</span><span class="save">Ahorrás ${fmt(p.antes - p.precio)}</span>` : ""}</div>
       <div data-act="${p.id}" data-combo>${actionHTML(p)}</div>
     </div></article>`;
 }
 function actionHTML(p) {
+  if (p.sinStock) return `<span class="add-btn out" aria-disabled="true">Sin stock</span>`;
   const n = cart[p.id] || 0;
   return n ? `<div class="stepper"><button data-dec="${p.id}" aria-label="Quitar uno">−</button><span>${n} <small>en el pedido</small></span><button data-inc="${p.id}" aria-label="Agregar uno">+</button></div>`
            : `<button class="add-btn" data-inc="${p.id}">${ico("cart")} ${p.combo ? "Agregar combo" : "Agregar"}</button>`;
 }
 function cardHTML(p) {
-  const tags = [off(p) ? `<span class="tag off">-${off(p)}%</span>` : "",
+  const tags = [p.sinStock ? `<span class="tag out">Sin stock</span>` : "",
+                off(p) ? `<span class="tag off">-${off(p)}%</span>` : "",
                 has(p, "nuevo") ? `<span class="tag new">Nuevo</span>` : "",
                 has(p, "top") && !off(p) ? `<span class="tag top">Más vendido</span>` : ""].join("");
   return `<article class="card">
@@ -915,9 +977,12 @@ function refreshActions() {
 
 /* ---------- Carruseles ---------- */
 function renderCarousels() {
-  $("#combosGrid").innerHTML = PRODUCTOS.filter(p => p.combo).map(comboHTML).join("");
-  $("#carOfertas").innerHTML = PRODUCTOS.filter(p => p.antes && !p.combo).map(cardHTML).join("");
-  $("#carTop").innerHTML = PRODUCTOS.filter(p => has(p, "top")).map(cardHTML).join("");
+  const combos = PRODUCTOS.filter(p => p.combo), ofertas = PRODUCTOS.filter(p => p.antes && !p.combo);
+  const top = PRODUCTOS.filter(p => !p.combo && (has(p, "top") || p.ventas > 0)).sort((a, b) => (b.ventas || 0) - (a.ventas || 0)).slice(0, 16);
+  $("#combosGrid").innerHTML = combos.map(comboHTML).join("");
+  $("#carOfertas").innerHTML = ofertas.map(cardHTML).join("");
+  $("#carTop").innerHTML = top.map(cardHTML).join("");
+  $("#combos").hidden = !combos.length; $("#ofertas").hidden = !ofertas.length; $("#carTop").closest("section").hidden = !top.length;
   $$(".carousel-wrap").forEach(w => {
     const c = w.querySelector(".carousel");
     w.querySelector(".prev").onclick = () => c.scrollBy({ left: -c.clientWidth * .8 });
@@ -934,10 +999,10 @@ function renderChips() {
 function renderGrid() {
   const q = norm(state.q);
   let list = PRODUCTOS.filter(p =>
-    (state.cat === "todos" || (state.cat === "ofertas" ? !!p.antes : p.cat === state.cat)) &&
+    (state.cat === "todos" || (state.cat === "ofertas" ? !!p.antes : p.cat === state.cat || (p.extraCats || []).includes(state.cat))) &&
     (!q || norm(p.nombre + " " + catOf(p.cat).nombre + " " + (p.desc || "")).includes(q)));
-  const score = p => (p.combo ? 5 : 0) + (has(p, "top") ? 2 : 0) + (p.antes ? 1 : 0);
-  if (state.sort === "rel") list.sort((a, b) => score(b) - score(a));
+  const score = p => (p.sinStock ? -10 : 0) + (p.combo ? 5 : 0) + (has(p, "top") ? 2 : 0) + (p.antes ? 1 : 0);
+  if (state.sort === "rel") list.sort((a, b) => score(b) - score(a) || (b.ventas || 0) - (a.ventas || 0));
   if (state.sort === "asc") list.sort((a, b) => a.precio - b.precio);
   if (state.sort === "desc") list.sort((a, b) => b.precio - a.precio);
   if (state.sort === "az") list.sort((a, b) => a.nombre.localeCompare(b.nombre));
@@ -969,6 +1034,7 @@ document.addEventListener("click", e => {
   const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), open = e.target.closest("[data-open]");
   if (inc) {
     const id = inc.dataset.inc, first = !cart[id];
+    if (!byId(id) || byId(id).sinStock) return;
     cart[id] = (cart[id] || 0) + 1; saveCart(); refreshActions(); renderCart();
     if (first) toast(`<img src="img/saludo.png" alt="" style="height:34px;margin:-6px 0">${byId(id).nombre} agregado <a href="#" data-opencart>Ver pedido</a>`);
   } else if (dec) {
@@ -981,6 +1047,7 @@ document.addEventListener("click", e => {
 /* ---------- Ficha de producto ---------- */
 function renderModalAction(id) {
   const n = cart[id] || 0, el = $("#modalBox [data-mact]");
+  if (byId(id).sinStock) { el.innerHTML = `<span class="add-btn out" aria-disabled="true">Sin stock por ahora · consultanos por WhatsApp</span>`; return; }
   el.innerHTML = n
     ? `<div class="stepper"><button data-dec="${id}">−</button><span>${n}</span><button data-inc="${id}">+</button></div><button class="btn btn-ink" data-opencart>Ver mi pedido</button>`
     : `<button class="btn btn-pink" data-inc="${id}">${ico("cart")} Agregar al pedido</button>`;
@@ -994,6 +1061,7 @@ function openProduct(id) {
     <div class="info">
       <span class="cat">${c.nombre}</span>
       <h2>${p.nombre}</h2>
+      ${(p.fotos || []).length > 1 ? `<div class="gal">${p.fotos.map((f, i) => `<button type="button" class="${i ? "" : "on"}" data-gal="${f}" aria-label="Ver foto ${i + 1}"><img src="${f}" alt=""></button>`).join("")}</div>` : ""}
       <div class="prices"><span class="price">${fmt(p.precio)}</span>${p.antes ? `<span class="old">${fmt(p.antes)}</span>` : ""}</div>
       ${p.combo ? `<p class="desc">${p.ideal}.</p><ul class="combo-list">${p.incluye.map(([i, n]) => `<li><span><b>${n}</b> × ${byId(i).nombre}</span></li>`).join("")}</ul>${p.antes ? `<span class="save" style="align-self:flex-start">Ahorrás ${fmt(p.antes - p.precio)} vs. comprar suelto</span>` : ""}`
                 : p.desc ? `<p class="desc">${p.desc}</p>` : ""}
@@ -1018,11 +1086,15 @@ $("#openCart").onclick = () => openPanel("cart");
 $("#openMenu").onclick = () => openPanel("menu");
 $("#overlay").onclick = () => closeAll();
 document.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeAll(); });
-$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeAll(); });
+$("#modal").addEventListener("click", e => {
+  if (e.target.id === "modal") closeAll();
+  const g = e.target.closest("[data-gal]");
+  if (g) { $("#modalBox .ph img").src = g.dataset.gal; $$("#modalBox .gal button").forEach(b => b.classList.toggle("on", b === g)); }
+});
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
 
 /* ---------- Carrito ---------- */
-const items = () => Object.entries(cart).map(([id, n]) => ({ p: byId(id), n })).filter(i => i.p && i.n > 0);
+const items = () => Object.entries(cart).map(([id, n]) => ({ p: byId(id), n })).filter(i => i.p && !i.p.sinStock && i.n > 0);
 const subtotal = () => items().reduce((a, i) => a + i.n * i.p.precio, 0);
 function shipMsg(sub) {
   const g = CONFIG.envioGratisDesde;
@@ -1054,6 +1126,7 @@ function renderCart() {
 $("#lines").addEventListener("click", e => { const r = e.target.closest("[data-rm]"); if (r) { delete cart[r.dataset.rm]; saveCart(); renderCart(); refreshActions(); } });
 
 const FIELDS = ["fName", "fAddr", "fZone", "fPay"];
+const plain = s => { const t = document.createElement("textarea"); t.innerHTML = s; return t.value; };
 $("#send").onclick = () => {
   const its = items(); if (!its.length) return;
   const name = $("#fName").value.trim(), addr = $("#fAddr").value.trim();
@@ -1063,7 +1136,7 @@ $("#send").onclick = () => {
   const note = $("#fNote").value.trim();
   const msg = [
     "¡Hola! Quiero hacer este pedido 🛒", "",
-    ...its.map(({ p, n }) => `• ${n} x ${p.nombre}${p.combo ? " (combo)" : ""} — ${fmt(p.precio * n)}`), "",
+    ...its.map(({ p, n }) => `• ${n} x ${plain(p.nombre)}${p.combo ? " (combo)" : ""} — ${fmt(p.precio * n)}`), "",
     `*Total: ${fmt(sub)}*${gratis ? " (con envío gratis)" : ""}`, "",
     `👤 ${name}`, `📍 ${addr}, ${$("#fZone").value}`, `💵 Pago: ${$("#fPay").value}`,
     ...(note ? [`📝 ${note}`] : [])
@@ -1142,8 +1215,12 @@ const hideHelper = () => { $("#helper").hidden = true; try { sessionStorage.setI
 $("#helperX").onclick = hideHelper;
 $("#helperTxt").addEventListener("click", e => { if (e.target.closest("a")) hideHelper(); });
 
-renderSlider(); renderCarousels(); renderChips(); renderGrid(); renderCart(); renderStatus();
+renderSlider(); renderStatus();
 setInterval(renderStatus, 60000);
+loadCatalog().finally(() => {
+  $("#demoBar").hidden = !CONFIG.demo;
+  renderCarousels(); renderChips(); renderGrid(); renderCart();
+});
 </script>
 </body>
 </html>
