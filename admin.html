@@ -305,6 +305,8 @@ const UPLOAD_FOLDER = "rincon";
 
 // Si venimos del mail de invitación o de "olvidé mi contraseña", hay que pedirle una contraseña nueva.
 const authLinkType = (location.hash.match(/type=(invite|recovery)/) || [])[1] || null;
+// Si el link del mail ya venció o ya se usó, Supabase vuelve con un error en la dirección.
+const authLinkError = /error_code=|error=access_denied/.test(location.hash + location.search);
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ========= Categorías (las mismas que la web) ========= */
@@ -358,7 +360,14 @@ function showAdmin(email){
 async function boot(){
   const { data: { session } } = await sb.auth.getSession();
   if (session && authLinkType) { showLogin("newpass"); history.replaceState(null, "", location.pathname); return; }
-  if (session) showAdmin(session.user.email); else showLogin("login");
+  if (session) { showAdmin(session.user.email); return; }
+  if (authLinkError) {
+    history.replaceState(null, "", location.pathname);
+    showLogin("reset");
+    setMsg($("#loginMsg"), "Ese link ya venció o ya se usó. Escribí tu mail y te mandamos uno nuevo para elegir tu contraseña.", "err");
+    return;
+  }
+  showLogin("login");
 }
 sb.auth.onAuthStateChange(event => { if (event === "PASSWORD_RECOVERY") showLogin("newpass"); });
 
