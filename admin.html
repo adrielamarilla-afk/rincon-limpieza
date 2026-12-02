@@ -310,19 +310,36 @@ const authLinkError = /error_code=|error=access_denied/.test(location.hash + loc
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ========= Categorías (las mismas que la web) ========= */
+// "group" = categoría del menú a la que pertenece (las de "Productos de limpieza" son subcategorías).
+const LIMPIEZA = "Productos de limpieza";
 const CATEGORIES = [
-  { id: "lavandinas", label: "Lavandinas y desinfectantes", emoji: "🧴" },
-  { id: "cocina",     label: "Cocina y vajilla",            emoji: "🍽️" },
-  { id: "ropa",       label: "Cuidado de la ropa",          emoji: "👕" },
-  { id: "pisos",      label: "Pisos y superficies",         emoji: "🧽" },
-  { id: "bano",       label: "Baño",                        emoji: "🚽" },
-  { id: "papel",      label: "Papeles y descartables",      emoji: "🧻" },
-  { id: "aromas",     label: "Aromatizantes",               emoji: "🌸" },
-  { id: "accesorios", label: "Escobas, trapos y baldes",    emoji: "🧹" },
-  { id: "combos",     label: "Combos",                      emoji: "🎁" },
+  { id: "papeles",        label: "Papeles y rollos",                 emoji: "🧻" },
+  { id: "ropa",           label: "Productos para la ropa",           emoji: "👕" },
+  { id: "accesorios",     label: "Accesorios de limpieza",           emoji: "🧹" },
+  { id: "jabon",          label: "Jabón - detergente",               emoji: "🫧", group: LIMPIEZA },
+  { id: "multiuso",       label: "Limpiadores multiuso",             emoji: "✨", group: LIMPIEZA },
+  { id: "metales",        label: "Limpiadores de metales",           emoji: "🥄", group: LIMPIEZA },
+  { id: "lavandina",      label: "Lavandina",                        emoji: "🧴", group: LIMPIEZA },
+  { id: "desengrasantes", label: "Desengrasantes",                   emoji: "🍳", group: LIMPIEZA },
+  { id: "pisos",          label: "Limpiadores para pisos",           emoji: "🧽", group: LIMPIEZA },
+  { id: "vidrios",        label: "Limpiadores de vidrios",           emoji: "🪟", group: LIMPIEZA },
+  { id: "hornos",         label: "Limpiadores de hornos y parrillas", emoji: "🔥", group: LIMPIEZA },
+  { id: "cocina",         label: "Limpiadores para cocina",          emoji: "🍽️", group: LIMPIEZA },
+  { id: "desinfectantes", label: "Desinfectantes",                   emoji: "🦠", group: LIMPIEZA },
+  { id: "banos",          label: "Limpiadores para baños",           emoji: "🚽", group: LIMPIEZA },
+  { id: "tapizados",      label: "Limpiadores de tapizados",         emoji: "🛋️", group: LIMPIEZA },
+  { id: "alcohol",        label: "Alcohol",                          emoji: "💧", group: LIMPIEZA },
+  { id: "combos",         label: "Combos",                           emoji: "🎁" },
 ];
 const catOf = id => CATEGORIES.find(c => c.id === id) || { label: id, emoji: "🧼" };
-const catOptions = list => list.map(c => `<option value="${c.id}">${c.emoji} ${c.label}</option>`).join("");
+// Opciones del desplegable: las subcategorías de limpieza van agrupadas bajo su título.
+function catOptions(list, selected){
+  const opt = c => `<option value="${c.id}"${c.id === selected ? " selected" : ""}>${c.emoji} ${c.label}</option>`;
+  const sueltas = list.filter(c => !c.group), sub = list.filter(c => c.group);
+  return sueltas.filter(c => c.id !== "combos").map(opt).join("")
+    + (sub.length ? `<optgroup label="🧴 ${LIMPIEZA}">${sub.map(opt).join("")}</optgroup>` : "")
+    + sueltas.filter(c => c.id === "combos").map(opt).join("");
+}
 
 /* ========= Utilidades ========= */
 const $ = s => document.querySelector(s);
@@ -334,7 +351,7 @@ function setMsg(el, text, kind){ el.textContent = text || ""; el.className = el.
 
 $("#fCategory").innerHTML = catOptions(CATEGORIES);
 $("#batchCategory").innerHTML = catOptions(CATEGORIES.filter(c => c.id !== "combos"));
-$("#catFilter").innerHTML = `<option value="">Todas las categorías</option>` + catOptions(CATEGORIES) + `<option value="__out">⛔ Sin stock</option>`;
+$("#catFilter").innerHTML = `<option value="">Todas las categorías</option><option value="__limpieza">🧴 ${LIMPIEZA} (todas)</option>` + catOptions(CATEGORIES) + `<option value="__out">⛔ Sin stock</option>`;
 
 let currentPhotos = [];   // [{public_id, format}] — la primera es la principal
 let comboRows = [];       // [{id, qty}]
@@ -586,7 +603,7 @@ function renderBatch(){
       <img src="${r.url}" alt="">
       <input type="text" class="bn" placeholder="Nombre" value="${esc(r.name)}">
       <input type="number" class="bp" placeholder="Precio" min="0" step="1" value="${esc(r.price)}">
-      <select class="bc">${cats.map(c => `<option value="${c.id}"${c.id === r.category ? " selected" : ""}>${c.emoji} ${c.label}</option>`).join("")}</select>
+      <select class="bc">${catOptions(cats, r.category)}</select>
       <button type="button" class="x" data-bx="${i}" aria-label="Quitar">✕</button>
     </div>`).join("");
   $("#batchSaveAll").hidden = !batchRows.length;
@@ -635,7 +652,9 @@ function renderList(){
   const cf = $("#catFilter").value;
   const list = allProducts.filter(p =>
     (!q || p.name.toLowerCase().includes(q)) &&
-    (!cf || (cf === "__out" ? p.in_stock === false : p.category === cf || (p.extra_categories || []).includes(cf))));
+    (!cf || (cf === "__out" ? p.in_stock === false
+           : cf === "__limpieza" ? [p.category, ...(p.extra_categories || [])].some(id => catOf(id).group === LIMPIEZA)
+           : p.category === cf || (p.extra_categories || []).includes(cf))));
   $("#prodCount").textContent = allProducts.length;
   if (!allProducts.length) { $("#productsList").innerHTML = `<div class="empty"><img src="img/caja-pensando.png" alt="">Todavía no hay productos cargados.<br>Mientras tanto, la web muestra los productos de ejemplo.</div>`; return; }
   if (!list.length) { $("#productsList").innerHTML = `<p class="empty">No hay productos que coincidan.</p>`; return; }
