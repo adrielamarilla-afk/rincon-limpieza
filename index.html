@@ -381,6 +381,9 @@ footer a:hover{color:var(--yellow)}
 /* ---------- WhatsApp flotante ---------- */
 .wa-float{position:fixed;right:18px;bottom:18px;z-index:45;width:58px;height:58px;border-radius:50%;background:var(--green);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.2);color:#fff}
 .wa-float svg{width:32px;height:32px;fill:#fff}
+.wa-float{animation:waBob 3s ease-in-out infinite}
+@keyframes waBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.wa-float{animation:none}}
 
 /* ---------- Paneles (carrito / menú / producto) ---------- */
 .overlay{position:fixed;inset:0;background:rgba(42,28,23,.45);z-index:60;opacity:0;pointer-events:none;transition:opacity .25s}
