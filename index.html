@@ -97,12 +97,18 @@ nav.cats-nav .wrap > a:hover, nav.cats-nav .wrap > a.open{background:rgba(255,25
 .nav-arr:hover{color:var(--yellow)}
 nav.cats-nav .wrap > a .car{display:inline-block;margin-left:6px;font-size:10px;transition:transform .15s}
 nav.cats-nav .wrap > a.open .car{transform:rotate(180deg)}
-.mega{position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 14px 28px rgba(42,28,23,.10);z-index:40}
+.mega{position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 14px 28px rgba(42,28,23,.10);z-index:40;
+  opacity:0;visibility:hidden;transform:translateY(-10px);pointer-events:none;
+  transition:opacity .32s ease,transform .38s cubic-bezier(.22,1,.36,1),visibility 0s linear .38s}
+.mega.show{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .32s ease,transform .38s cubic-bezier(.22,1,.36,1),visibility 0s}
+.mega-in.swap{animation:megaIn .3s ease}
+@keyframes megaIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .mega-in{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 28px;max-width:1240px;margin:0 auto;padding:20px 16px 22px}
 .mega-col{display:flex;flex-direction:column;gap:4px}
 .mega a{font-weight:600;font-size:15px;color:var(--ink);padding:4px 0;line-height:1.3}
 .mega a:hover{color:var(--pink)}
 .mega .all{grid-column:1/-1;font-size:13px;color:var(--pink);margin-top:6px}
+@media (prefers-reduced-motion:reduce){.mega,.mega.show{transition:none}.mega-in.swap{animation:none}}
 .menu-list a.sub{padding-left:46px;font-size:14px;color:var(--ink-2)}
 .desk-only{display:flex}
 .mob-only{display:none!important}
@@ -112,8 +118,13 @@ nav.cats-nav .wrap > a.open .car{transform:rotate(180deg)}
   .desk-only{display:none!important}
   .mob-only{display:grid!important}
   .hd-search-mob{display:flex;margin:0 16px 12px}
-  nav.cats-nav{display:none}
-  html{scroll-padding-top:130px}
+  nav.cats-nav .wrap{justify-content:flex-start;padding:0 6px}
+  nav.cats-nav .wrap > a{padding:11px 12px;font-size:12px}
+  .nav-arr{width:34px;font-size:20px}
+  .mega-in{grid-template-columns:1fr 1fr;gap:2px 18px;padding:14px 16px 16px}
+  .mega-col{display:contents}
+  .mega a{font-size:14px;padding:7px 0}
+  html{scroll-padding-top:170px}
 }
 
 /* ---------- Hero / slider ---------- */
@@ -497,7 +508,7 @@ footer a:hover{color:var(--yellow)}
     <input type="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos">
     <button aria-label="Buscar"><span data-ico="search"></span></button>
   </form>
-  <nav class="cats-nav" id="catsNavBox"><button class="nav-arr l" id="navL" aria-label="Ver categorías anteriores" hidden>‹</button><div class="wrap" id="catsNav"></div><button class="nav-arr r" id="navR" aria-label="Ver más categorías" hidden>›</button><div class="mega" id="mega" hidden></div></nav>
+  <nav class="cats-nav" id="catsNavBox"><button class="nav-arr l" id="navL" aria-label="Ver categorías anteriores" hidden>‹</button><div class="wrap" id="catsNav"></div><button class="nav-arr r" id="navR" aria-label="Ver más categorías" hidden>›</button><div class="mega" id="mega"></div></nav>
 </header>
 
 <main>
@@ -1282,30 +1293,42 @@ const av = CONFIG.avisos.map(a => `<span>${a}</span>`).join("");
 $("#marquee").innerHTML = av + av + av + av;
 $("#catsNav").innerHTML = `<a href="#productos" data-gocat="todos">Todos los productos</a><a href="#productos" data-gocat="ofertas" data-mega="ofertas">Combos y ofertas<span class="car">▼</span></a>` +
   CATEGORIAS.map(c => `<a href="#productos" data-gocat="${c.id}"${c.sub ? ` data-mega="${c.id}"` : ""}>${c.nombre}${c.sub ? `<span class="car">▼</span>` : ""}</a>`).join("");
-// Desplegable de las categorías con subcategorías (se abre al pasar el mouse)
+// Desplegable de las categorías con subcategorías: con mouse se abre al pasar por encima; en el celular, con un toque.
 (() => {
   const nav = $("#catsNavBox"), mega = $("#mega");
-  let timer;
+  let timer, current = null, pointer = "mouse";
   const open = id => {
+    if (current === id) return;
     const c = MENU_DESPLEGABLES.find(x => x.id === id), byId = sid => c.sub.find(sc => sc.id === sid);
-    const cols = c.cols || [c.sub.map(sc => sc.id)];
-    mega.innerHTML = `<div class="mega-in">${cols.map(col => `<div class="mega-col">${col.map(sid => `<a href="#productos" data-gocat="${sid}">${byId(sid).nombre}</a>`).join("")}</div>`).join("")}
+    const cols = c.cols || c.sub.map(sc => [sc.id]);   // sin orden propio: una columna por subcategoría, de izquierda a derecha
+    mega.innerHTML = `<div class="mega-in${current ? " swap" : ""}">${cols.map(col => `<div class="mega-col">${col.map(sid => `<a href="#productos" data-gocat="${sid}">${byId(sid).nombre}</a>`).join("")}</div>`).join("")}
       <a class="all" href="#productos" data-gocat="${c.id}">Ver todo en ${c.nombre} →</a></div>`;
-    mega.hidden = false;
+    current = id; mega.classList.add("show");
     $$("#catsNav [data-mega]").forEach(a => a.classList.toggle("open", a.dataset.mega === id));
   };
-  const close = () => { mega.hidden = true; $$("#catsNav [data-mega]").forEach(a => a.classList.remove("open")); };
-  $$("#catsNav > a").forEach(a => a.addEventListener("mouseenter", () => { clearTimeout(timer); a.dataset.mega ? open(a.dataset.mega) : close(); }));
-  nav.addEventListener("mouseleave", () => { timer = setTimeout(close, 180); });
-  nav.addEventListener("mouseenter", () => clearTimeout(timer));
+  const close = () => { clearTimeout(timer); current = null; mega.classList.toggle("show", false); $$("#catsNav [data-mega]").forEach(a => a.classList.toggle("open", false)); };
+  nav.addEventListener("pointerdown", e => { pointer = e.pointerType; }, true);
+  // Con mouse: espera un instante antes de abrir, así no salta al cruzar el menú de pasada
+  $$("#catsNav > a").forEach(a => a.addEventListener("pointerenter", e => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(timer);
+    timer = setTimeout(() => a.dataset.mega ? open(a.dataset.mega) : close(), current ? 60 : 140);
+  }));
+  nav.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { clearTimeout(timer); timer = setTimeout(close, 260); } });
+  // En el celular: el primer toque abre el desplegable (el segundo lo cierra); "Ver todo en…" lleva a la categoría
+  $("#catsNav").addEventListener("click", e => {
+    const a = e.target.closest("[data-mega]");
+    if (a && (pointer !== "mouse" || matchMedia("(hover: none)").matches)) { e.preventDefault(); e.stopPropagation(); current === a.dataset.mega ? close() : open(a.dataset.mega); return; }
+    close();
+  }, true);
   mega.addEventListener("click", e => { if (e.target.closest("[data-gocat]")) close(); });
-  $("#catsNav").addEventListener("click", () => close());
+  document.addEventListener("click", e => { if (current && !nav.contains(e.target)) close(); });
   // Flechas para correr el menú cuando no entra a lo ancho
   const w = $("#catsNav"), L = $("#navL"), R = $("#navR");
   const arrows = () => { L.hidden = w.scrollLeft <= 2; R.hidden = w.scrollLeft + w.clientWidth >= w.scrollWidth - 2; };
   L.onclick = () => w.scrollBy({ left: -w.clientWidth * .6, behavior: "smooth" });
   R.onclick = () => w.scrollBy({ left: w.clientWidth * .6, behavior: "smooth" });
-  [L, R].forEach(b => b.addEventListener("mouseenter", () => { clearTimeout(timer); close(); }));
+  [L, R].forEach(b => b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") close(); }));
   w.addEventListener("scroll", arrows, { passive: true });
   addEventListener("resize", arrows); arrows();
 })();
