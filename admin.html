@@ -53,6 +53,7 @@
   .chips-check{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px}
   .chips-check label{display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:12.5px; cursor:pointer}
   .chips-check input{accent-color:var(--pink)}
+  .chips-check .xc-h{flex-basis:100%; font-size:12px; color:var(--ink-2); margin-top:6px}
   .chips-check label:has(input:checked){border-color:var(--pink-2); background:var(--pink-soft)}
 
   /* LOGIN */
@@ -310,35 +311,45 @@ const authLinkError = /error_code=|error=access_denied/.test(location.hash + loc
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ========= Categorías (las mismas que la web) ========= */
-// "group" = categoría del menú a la que pertenece (las de "Productos de limpieza" son subcategorías).
-const LIMPIEZA = "Productos de limpieza";
-const CATEGORIES = [
-  { id: "papeles",        label: "Papeles y rollos",                 emoji: "🧻" },
-  { id: "ropa",           label: "Productos para la ropa",           emoji: "👕" },
-  { id: "accesorios",     label: "Accesorios de limpieza",           emoji: "🧹" },
-  { id: "jabon",          label: "Jabón - detergente",               emoji: "🫧", group: LIMPIEZA },
-  { id: "multiuso",       label: "Limpiadores multiuso",             emoji: "✨", group: LIMPIEZA },
-  { id: "metales",        label: "Limpiadores de metales",           emoji: "🥄", group: LIMPIEZA },
-  { id: "lavandina",      label: "Lavandina",                        emoji: "🧴", group: LIMPIEZA },
-  { id: "desengrasantes", label: "Desengrasantes",                   emoji: "🍳", group: LIMPIEZA },
-  { id: "pisos",          label: "Limpiadores para pisos",           emoji: "🧽", group: LIMPIEZA },
-  { id: "vidrios",        label: "Limpiadores de vidrios",           emoji: "🪟", group: LIMPIEZA },
-  { id: "hornos",         label: "Limpiadores de hornos y parrillas", emoji: "🔥", group: LIMPIEZA },
-  { id: "cocina",         label: "Limpiadores para cocina",          emoji: "🍽️", group: LIMPIEZA },
-  { id: "desinfectantes", label: "Desinfectantes",                   emoji: "🦠", group: LIMPIEZA },
-  { id: "banos",          label: "Limpiadores para baños",           emoji: "🚽", group: LIMPIEZA },
-  { id: "tapizados",      label: "Limpiadores de tapizados",         emoji: "🛋️", group: LIMPIEZA },
-  { id: "alcohol",        label: "Alcohol",                          emoji: "💧", group: LIMPIEZA },
-  { id: "combos",         label: "Combos",                           emoji: "🎁" },
+// Las mismas categorías del menú de la web. Cada una tiene subcategorías; "(otros)" es para lo que no entra en ninguna.
+const GRUPOS = [
+  { id: "papeles", label: "Papeles y rollos", emoji: "🧻", sub: [
+    ["rollos-cocina", "Rollos de cocina", "🧻"], ["servilletas", "Servilletas de papel", "🍴"],
+    ["papel-higienico", "Papel higiénico", "🧻"], ["panuelos", "Pañuelos descartables", "🤧"] ] },
+  { id: "ropa", label: "Productos para la ropa", emoji: "👕", sub: [
+    ["jabon-ropa", "Jabón líquido para ropa", "🫧"], ["suavizante", "Suavizante", "☁️"], ["perfumina", "Perfumina para ropa", "🌸"] ] },
+  { id: "accesorios", label: "Accesorios de limpieza", emoji: "🧹", sub: [
+    ["guantes", "Guantes", "🧤"], ["cepillos", "Cepillos y esponjas", "🧽"], ["baldes", "Baldes y cestos", "🪣"],
+    ["trapos", "Trapos y paños de limpieza", "🧺"], ["mopas", "Mopas y secadores", "🧹"], ["escobas", "Escobas y palas", "🧹"],
+    ["mangueras", "Mangueras", "🚿"] ] },
+  { id: "limpieza", label: "Productos de limpieza", emoji: "🧴", sub: [
+    ["jabon", "Jabón - detergente", "🫧"], ["multiuso", "Limpiadores multiuso", "✨"], ["metales", "Limpiadores de metales", "🥄"],
+    ["lavandina", "Lavandina", "🧴"], ["desengrasantes", "Desengrasantes", "🍳"], ["pisos", "Limpiadores para pisos", "🧽"],
+    ["vidrios", "Limpiadores de vidrios", "🪟"], ["hornos", "Limpiadores de hornos y parrillas", "🔥"], ["cocina", "Limpiadores para cocina", "🍽️"],
+    ["desinfectantes", "Desinfectantes", "🦠"], ["banos", "Limpiadores para baños", "🚽"], ["tapizados", "Limpiadores de tapizados", "🛋️"],
+    ["alcohol", "Alcohol", "💧"] ] },
+  { id: "aromatizantes", label: "Aromatización y perfumes textiles", emoji: "🌸", sub: [
+    ["spray-aromatizante", "Spray aromatizante", "🌬️"], ["velas", "Velas", "🕯️"], ["sahumerios", "Sahumerios y aceites", "🪔"],
+    ["difusores", "Difusores de aroma", "🌿"] ] },
+  { id: "piscinas", label: "Productos para piscinas", emoji: "🏊", sub: [
+    ["kits-piscina", "Kits y accesorios", "🛟"], ["cloro", "Cloro", "🧪"], ["clarificadores", "Clarificadores", "💎"],
+    ["alguicidas", "Alguicidas", "🌊"] ] },
 ];
-const catOf = id => CATEGORIES.find(c => c.id === id) || { label: id, emoji: "🧼" };
-// Opciones del desplegable: las subcategorías de limpieza van agrupadas bajo su título.
+const CATEGORIES = [
+  ...GRUPOS.flatMap(g => [
+    ...g.sub.map(([id, label, emoji]) => ({ id, label, emoji, group: g.id })),
+    { id: g.id, label: `${g.label} (otros)`, emoji: g.emoji, group: g.id },
+  ]),
+  { id: "combos", label: "Combos", emoji: "🎁" },
+];
+// Categorías viejas que pueden haber quedado en algún producto
+const CAT_VIEJA = { lavandinas: "lavandina", bano: "banos", papel: "papeles", aromas: "aromatizantes" };
+const catOf = id => CATEGORIES.find(c => c.id === (CAT_VIEJA[id] || id)) || { label: id, emoji: "🧼" };
+// Opciones del desplegable: cada subcategoría agrupada bajo su categoría.
 function catOptions(list, selected){
   const opt = c => `<option value="${c.id}"${c.id === selected ? " selected" : ""}>${c.emoji} ${c.label}</option>`;
-  const sueltas = list.filter(c => !c.group), sub = list.filter(c => c.group);
-  return sueltas.filter(c => c.id !== "combos").map(opt).join("")
-    + (sub.length ? `<optgroup label="🧴 ${LIMPIEZA}">${sub.map(opt).join("")}</optgroup>` : "")
-    + sueltas.filter(c => c.id === "combos").map(opt).join("");
+  return GRUPOS.map(g => { const l = list.filter(c => c.group === g.id); return l.length ? `<optgroup label="${g.emoji} ${g.label}">${l.map(opt).join("")}</optgroup>` : ""; }).join("")
+    + list.filter(c => !c.group).map(opt).join("");
 }
 
 /* ========= Utilidades ========= */
@@ -351,7 +362,7 @@ function setMsg(el, text, kind){ el.textContent = text || ""; el.className = el.
 
 $("#fCategory").innerHTML = catOptions(CATEGORIES);
 $("#batchCategory").innerHTML = catOptions(CATEGORIES.filter(c => c.id !== "combos"));
-$("#catFilter").innerHTML = `<option value="">Todas las categorías</option><option value="__limpieza">🧴 ${LIMPIEZA} (todas)</option>` + catOptions(CATEGORIES) + `<option value="__out">⛔ Sin stock</option>`;
+$("#catFilter").innerHTML = `<option value="">Todas las categorías</option><optgroup label="Categorías completas">${GRUPOS.map(g => `<option value="__g:${g.id}">${g.emoji} ${g.label} (todas)</option>`).join("")}</optgroup>` + catOptions(CATEGORIES) + `<option value="__out">⛔ Sin stock</option>`;
 
 let currentPhotos = [];   // [{public_id, format}] — la primera es la principal
 let comboRows = [];       // [{id, qty}]
@@ -433,8 +444,9 @@ boot();
 /* ========= Categorías extra ========= */
 function renderExtraCats(checked = []){
   const primary = $("#fCategory").value;
-  $("#fExtraCats").innerHTML = CATEGORIES.filter(c => c.id !== primary && c.id !== "combos")
-    .map(c => `<label><input type="checkbox" value="${c.id}"${checked.includes(c.id) ? " checked" : ""}> ${c.emoji} ${c.label}</label>`).join("");
+  const box = c => `<label><input type="checkbox" value="${c.id}"${checked.includes(c.id) ? " checked" : ""}> ${c.emoji} ${c.label}</label>`;
+  $("#fExtraCats").innerHTML = GRUPOS.map(g => `<b class="xc-h">${g.label}</b>` +
+    CATEGORIES.filter(c => c.group === g.id && c.id !== primary).map(box).join("")).join("");
 }
 const checkedExtras = () => [...document.querySelectorAll("#fExtraCats input:checked")].map(i => i.value);
 $("#fCategory").addEventListener("change", () => { renderExtraCats(checkedExtras()); toggleComboBox(); });
@@ -653,7 +665,7 @@ function renderList(){
   const list = allProducts.filter(p =>
     (!q || p.name.toLowerCase().includes(q)) &&
     (!cf || (cf === "__out" ? p.in_stock === false
-           : cf === "__limpieza" ? [p.category, ...(p.extra_categories || [])].some(id => catOf(id).group === LIMPIEZA)
+           : cf.startsWith("__g:") ? [p.category, ...(p.extra_categories || [])].some(id => catOf(id).group === cf.slice(4))
            : p.category === cf || (p.extra_categories || []).includes(cf))));
   $("#prodCount").textContent = allProducts.length;
   if (!allProducts.length) { $("#productsList").innerHTML = `<div class="empty"><img src="img/caja-pensando.png" alt="">Todavía no hay productos cargados.<br>Mientras tanto, la web muestra los productos de ejemplo.</div>`; return; }
@@ -694,7 +706,7 @@ function editProduct(id){
   showTab(false);
   editingId = p.id;
   $("#fName").value = p.name || "";
-  $("#fCategory").value = p.category || "";
+  $("#fCategory").value = CAT_VIEJA[p.category] || p.category || "";
   $("#fPrice").value = p.price || "";
   $("#fBefore").value = p.price_before || "";
   $("#fDesc").value = p.description || "";

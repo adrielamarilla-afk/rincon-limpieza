@@ -87,9 +87,14 @@ header.hd{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px sol
 .hd-search-desk{width:min(420px,32vw)}
 .hd-search-mob{display:none}
 nav.cats-nav{position:relative;background:var(--pink)}
-nav.cats-nav .wrap{display:flex;justify-content:safe center;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.cats-nav .wrap{max-width:none;display:flex;justify-content:safe center;gap:2px;overflow-x:auto;scrollbar-width:none}
 nav.cats-nav .wrap > a{padding:13px 18px;font-size:13.5px;font-weight:500;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;color:#fff;border-bottom:3px solid transparent;transition:background .15s}
 nav.cats-nav .wrap > a:hover, nav.cats-nav .wrap > a.open{background:rgba(255,255,255,.14);border-color:var(--yellow)}
+.nav-arr{position:absolute;top:0;bottom:0;width:44px;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:2;display:grid;place-items:center}
+.nav-arr[hidden]{display:none}
+.nav-arr.l{left:0;background:linear-gradient(90deg,var(--pink) 60%,transparent)}
+.nav-arr.r{right:0;background:linear-gradient(270deg,var(--pink) 60%,transparent)}
+.nav-arr:hover{color:var(--yellow)}
 nav.cats-nav .wrap > a .car{display:inline-block;margin-left:6px;font-size:10px;transition:transform .15s}
 nav.cats-nav .wrap > a.open .car{transform:rotate(180deg)}
 .mega{position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 14px 28px rgba(42,28,23,.10);z-index:40}
@@ -492,7 +497,7 @@ footer a:hover{color:var(--yellow)}
     <input type="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos">
     <button aria-label="Buscar"><span data-ico="search"></span></button>
   </form>
-  <nav class="cats-nav" id="catsNavBox"><div class="wrap" id="catsNav"></div><div class="mega" id="mega" hidden></div></nav>
+  <nav class="cats-nav" id="catsNavBox"><button class="nav-arr l" id="navL" aria-label="Ver categorías anteriores" hidden>‹</button><div class="wrap" id="catsNav"></div><button class="nav-arr r" id="navR" aria-label="Ver más categorías" hidden>›</button><div class="mega" id="mega" hidden></div></nav>
 </header>
 
 <main>
@@ -777,12 +782,33 @@ const CONFIG = {
   ],
 };
 
-// Categorías del menú. "Productos de limpieza" tiene subcategorías: cada producto se carga en una subcategoría.
-// "cols" ordena cómo se ven las subcategorías en el desplegable (5 columnas).
+// Categorías del menú. Las que tienen "sub" muestran un desplegable; cada producto se carga en una subcategoría
+// (o en la categoría misma, si no entra en ninguna). "cols" ordena las subcategorías en columnas (hasta 5).
 const CATEGORIAS = [
-  { id: "papeles",    nombre: "Papeles y rollos",        emoji: "🧻", color: "#f6f1ec" },
-  { id: "ropa",       nombre: "Productos para la ropa",  emoji: "👕", color: "#e9f7ef" },
-  { id: "accesorios", nombre: "Accesorios de limpieza",  emoji: "🧹", color: "#fff1e3" },
+  { id: "papeles",    nombre: "Papeles y rollos",        emoji: "🧻", color: "#f6f1ec",
+    sub: [
+      { id: "rollos-cocina",   nombre: "Rollos de cocina",       emoji: "🧻" },
+      { id: "servilletas",     nombre: "Servilletas de papel",   emoji: "🍴" },
+      { id: "papel-higienico", nombre: "Papel higiénico",        emoji: "🧻" },
+      { id: "panuelos",        nombre: "Pañuelos descartables",  emoji: "🤧" },
+    ] },
+  { id: "ropa",       nombre: "Productos para la ropa",  emoji: "👕", color: "#e9f7ef",
+    sub: [
+      { id: "jabon-ropa",  nombre: "Jabón líquido para ropa", emoji: "🫧" },
+      { id: "suavizante",  nombre: "Suavizante",              emoji: "☁️" },
+      { id: "perfumina",   nombre: "Perfumina para ropa",     emoji: "🌸" },
+    ] },
+  { id: "accesorios", nombre: "Accesorios de limpieza",  emoji: "🧹", color: "#fff1e3",
+    sub: [
+      { id: "guantes",    nombre: "Guantes",                     emoji: "🧤" },
+      { id: "cepillos",   nombre: "Cepillos y esponjas",         emoji: "🧽" },
+      { id: "baldes",     nombre: "Baldes y cestos",             emoji: "🪣" },
+      { id: "trapos",     nombre: "Trapos y paños de limpieza",  emoji: "🧺" },
+      { id: "mopas",      nombre: "Mopas y secadores",           emoji: "🧹" },
+      { id: "escobas",    nombre: "Escobas y palas",             emoji: "🧹" },
+      { id: "mangueras",  nombre: "Mangueras",                   emoji: "🚿" },
+    ],
+    cols: [["guantes","cepillos"], ["baldes","trapos"], ["mopas","escobas"], ["mangueras"]] },
   { id: "limpieza",   nombre: "Productos de limpieza",   emoji: "🧴", color: "#e3f0fb",
     sub: [
       { id: "jabon",          nombre: "Jabón - detergente",               emoji: "🫧" },
@@ -800,10 +826,24 @@ const CATEGORIAS = [
       { id: "alcohol",        nombre: "Alcohol",                          emoji: "💧" },
     ],
     cols: [["jabon","pisos","banos"], ["multiuso","vidrios","tapizados"], ["metales","hornos"], ["lavandina","cocina","alcohol"], ["desengrasantes","desinfectantes"]] },
+  { id: "aromatizantes", nombre: "Aromatización y perfumes textiles", emoji: "🌸", color: "#fbeaf6",
+    sub: [
+      { id: "spray-aromatizante", nombre: "Spray aromatizante",   emoji: "🌬️" },
+      { id: "velas",              nombre: "Velas",                emoji: "🕯️" },
+      { id: "sahumerios",         nombre: "Sahumerios y aceites", emoji: "🪔" },
+      { id: "difusores",          nombre: "Difusores de aroma",   emoji: "🌿" },
+    ] },
+  { id: "piscinas",   nombre: "Productos para piscinas", emoji: "🏊", color: "#e0f4fb",
+    sub: [
+      { id: "kits-piscina",   nombre: "Kits y accesorios", emoji: "🛟" },
+      { id: "cloro",          nombre: "Cloro",             emoji: "🧪" },
+      { id: "clarificadores", nombre: "Clarificadores",    emoji: "💎" },
+      { id: "alguicidas",     nombre: "Alguicidas",        emoji: "🌊" },
+    ] },
 ];
 const SUBCATS = CATEGORIAS.flatMap(c => (c.sub || []).map(sc => ({ ...sc, parent: c.id, color: c.color })));
 // Por si quedó algún producto con una categoría vieja
-const CAT_VIEJA = { lavandinas: "lavandina", bano: "banos", papel: "papeles", aromas: "multiuso" };
+const CAT_VIEJA = { lavandinas: "lavandina", bano: "banos", papel: "papeles", aromas: "aromatizantes" };
 // "Combos y ofertas" con su desplegable. Se arma solo: un combo es "de papel" si la mayoría de lo que trae son papeles;
 // "Ofertas especiales" son los productos sueltos que tienen precio anterior (rebajados).
 const esComboPapel = p => (p.incluye || []).filter(([id]) => byId(id) && inCat(byId(id), "papeles")).length * 2 > (p.incluye || []).length;
@@ -826,28 +866,28 @@ const PRODUCTOS = [
   { id: 4,  nombre: "Alcohol en gel 250 ml",             precio: 2100, cat: "alcohol" },
   { id: 5,  nombre: "Detergente concentrado 750 ml",     precio: 2600, cat: "jabon", etiquetas: ["top"], desc: "Corta la grasa al instante. Cuida tus manos." },
   { id: 6,  nombre: "Detergente bidón 5 L",              precio: 6900, antes: 7500, cat: "jabon", etiquetas: ["oferta"] },
-  { id: 7,  nombre: "Esponja doble uso x 3",             precio: 1500, cat: "accesorios" },
+  { id: 7,  nombre: "Esponja doble uso x 3",             precio: 1500, cat: "cepillos" },
   { id: 8,  nombre: "Desengrasante gatillo 500 ml",      precio: 3200, cat: "desengrasantes", etiquetas: ["nuevo"] },
-  { id: 9,  nombre: "Jabón líquido para ropa 3 L",       precio: 7900, antes: 8900, cat: "ropa", etiquetas: ["oferta","top"], desc: "Para lavarropas automático y a mano. Rinde hasta 40 lavados." },
-  { id: 10, nombre: "Suavizante doypack 900 ml",         precio: 2900, cat: "ropa" },
+  { id: 9,  nombre: "Jabón líquido para ropa 3 L",       precio: 7900, antes: 8900, cat: "jabon-ropa", etiquetas: ["oferta","top"], desc: "Para lavarropas automático y a mano. Rinde hasta 40 lavados." },
+  { id: 10, nombre: "Suavizante doypack 900 ml",         precio: 2900, cat: "suavizante" },
   { id: 11, nombre: "Quitamanchas en polvo 450 g",       precio: 4300, cat: "ropa", etiquetas: ["nuevo"] },
-  { id: 12, nombre: "Perfume para ropa 250 ml",          precio: 3700, cat: "ropa" },
+  { id: 12, nombre: "Perfume para ropa 250 ml",          precio: 3700, cat: "perfumina" },
   { id: 13, nombre: "Limpiador de pisos 900 ml",         precio: 1900, cat: "pisos", etiquetas: ["top"] },
   { id: 14, nombre: "Limpiador de pisos bidón 5 L",      precio: 5500, antes: 6200, cat: "pisos", etiquetas: ["oferta"] },
   { id: 15, nombre: "Cera autobrillo 900 ml",            precio: 3500, cat: "pisos" },
   { id: 16, nombre: "Limpiador antisarro 500 ml",        precio: 3100, cat: "banos" },
   { id: 17, nombre: "Pastilla para inodoro x 2",         precio: 2200, cat: "banos" },
   { id: 18, nombre: "Gel para inodoro con aplicador",    precio: 2600, cat: "banos", etiquetas: ["nuevo"] },
-  { id: 19, nombre: "Papel higiénico x 4 rollos 30 m",   precio: 2800, cat: "papeles", etiquetas: ["top"] },
-  { id: 20, nombre: "Rollo de cocina x 3",               precio: 2900, antes: 3300, cat: "papeles", etiquetas: ["oferta"] },
+  { id: 19, nombre: "Papel higiénico x 4 rollos 30 m",   precio: 2800, cat: "papel-higienico", etiquetas: ["top"] },
+  { id: 20, nombre: "Rollo de cocina x 3",               precio: 2900, antes: 3300, cat: "rollos-cocina", etiquetas: ["oferta"] },
   { id: 21, nombre: "Bolsas de residuo 50x70 x 10",      precio: 1400, cat: "papeles" },
-  { id: 22, nombre: "Servilletas x 100",                 precio: 1600, cat: "papeles" },
-  { id: 23, nombre: "Aromatizante en aerosol 360 ml",    precio: 3600, cat: "multiuso" },
-  { id: 24, nombre: "Difusor con varillas 125 ml",       precio: 6500, cat: "multiuso", etiquetas: ["nuevo"] },
-  { id: 25, nombre: "Escoba cerda suave",                precio: 4500, cat: "accesorios" },
-  { id: 26, nombre: "Secador de piso 40 cm",             precio: 3800, cat: "accesorios" },
-  { id: 27, nombre: "Trapo de piso gris",                precio: 1300, cat: "accesorios", etiquetas: ["top"] },
-  { id: 28, nombre: "Balde con escurridor 12 L",         precio: 7100, antes: 7900, cat: "accesorios", etiquetas: ["oferta"] },
+  { id: 22, nombre: "Servilletas x 100",                 precio: 1600, cat: "servilletas" },
+  { id: 23, nombre: "Aromatizante en aerosol 360 ml",    precio: 3600, cat: "spray-aromatizante" },
+  { id: 24, nombre: "Difusor con varillas 125 ml",       precio: 6500, cat: "difusores", etiquetas: ["nuevo"] },
+  { id: 25, nombre: "Escoba cerda suave",                precio: 4500, cat: "escobas" },
+  { id: 26, nombre: "Secador de piso 40 cm",             precio: 3800, cat: "mopas" },
+  { id: 27, nombre: "Trapo de piso gris",                precio: 1300, cat: "trapos", etiquetas: ["top"] },
+  { id: 28, nombre: "Balde con escurridor 12 L",         precio: 7100, antes: 7900, cat: "baldes", etiquetas: ["oferta"] },
 ];
 
 // COMBOS DE EJEMPLO — incluye: [id del producto, cantidad]. El "precio anterior" se calcula solo
@@ -954,7 +994,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const fmt = n => "$" + Math.round(n).toLocaleString("es-AR");
 const catOf = id => id === "combos" ? { nombre: "Combos", emoji: "🎁", color: "#fff1c2" }
   : id === "ofertas" ? OFERTAS : OFERTAS.sub.find(c => c.id === id)
-  || CATEGORIAS.find(c => c.id === id) || SUBCATS.find(c => c.id === (CAT_VIEJA[id] || id)) || { nombre: "", emoji: "🧼", color: "#f4f4f4" };
+  || CATEGORIAS.find(c => c.id === (CAT_VIEJA[id] || id)) || SUBCATS.find(c => c.id === (CAT_VIEJA[id] || id)) || { nombre: "", emoji: "🧼", color: "#f4f4f4" };
 // ¿El producto entra en esta categoría? (una categoría con subcategorías incluye todas las suyas)
 const inCat = (p, id) => {
   const ids = [p.cat, ...(p.extraCats || [])].map(c => CAT_VIEJA[c] || c);
@@ -1250,7 +1290,7 @@ $("#catsNav").innerHTML = `<a href="#productos" data-gocat="todos">Todos los pro
     const c = MENU_DESPLEGABLES.find(x => x.id === id), byId = sid => c.sub.find(sc => sc.id === sid);
     const cols = c.cols || [c.sub.map(sc => sc.id)];
     mega.innerHTML = `<div class="mega-in">${cols.map(col => `<div class="mega-col">${col.map(sid => `<a href="#productos" data-gocat="${sid}">${byId(sid).nombre}</a>`).join("")}</div>`).join("")}
-      <a class="all" href="#productos" data-gocat="${c.id}">Ver todos los ${c.nombre.toLowerCase()} →</a></div>`;
+      <a class="all" href="#productos" data-gocat="${c.id}">Ver todo en ${c.nombre} →</a></div>`;
     mega.hidden = false;
     $$("#catsNav [data-mega]").forEach(a => a.classList.toggle("open", a.dataset.mega === id));
   };
@@ -1260,6 +1300,14 @@ $("#catsNav").innerHTML = `<a href="#productos" data-gocat="todos">Todos los pro
   nav.addEventListener("mouseenter", () => clearTimeout(timer));
   mega.addEventListener("click", e => { if (e.target.closest("[data-gocat]")) close(); });
   $("#catsNav").addEventListener("click", () => close());
+  // Flechas para correr el menú cuando no entra a lo ancho
+  const w = $("#catsNav"), L = $("#navL"), R = $("#navR");
+  const arrows = () => { L.hidden = w.scrollLeft <= 2; R.hidden = w.scrollLeft + w.clientWidth >= w.scrollWidth - 2; };
+  L.onclick = () => w.scrollBy({ left: -w.clientWidth * .6, behavior: "smooth" });
+  R.onclick = () => w.scrollBy({ left: w.clientWidth * .6, behavior: "smooth" });
+  [L, R].forEach(b => b.addEventListener("mouseenter", () => { clearTimeout(timer); close(); }));
+  w.addEventListener("scroll", arrows, { passive: true });
+  addEventListener("resize", arrows); arrows();
 })();
 $("#catCircles").innerHTML = CATEGORIAS.map(c => `<a class="cat-c" href="#productos" data-gocat="${c.id}"><div class="circ" style="background:${c.color}">${c.foto ? `<img src="${c.foto}" alt="">` : c.emoji}</div>${c.nombre}</a>`).join("");
 $("#menuCats").innerHTML = `<a href="#combos" data-close style="color:var(--pink);font-weight:700"><span class="e">🎁</span>Combos armados</a><a href="#productos" data-gocat="ofertas"><span class="e">🔥</span>Combos y ofertas</a>` +
