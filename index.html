@@ -538,7 +538,7 @@ footer a:hover{color:var(--yellow)}
   <!-- Ofertas -->
   <section class="sec" style="padding-top:0" id="ofertas">
     <div class="wrap">
-      <div class="sec-title"><h2>Ofertas de la semana</h2><a href="#productos" data-filter="ofertas">Ver todas →</a></div>
+      <div class="sec-title"><h2>Ofertas de la semana</h2><a href="#productos" data-filter="ofertas-especiales">Ver todas →</a></div>
       <div class="carousel-wrap">
         <div class="carousel" id="carOfertas"></div>
         <button class="c-arrow prev" aria-label="Anterior"><span data-ico="left"></span></button>
@@ -804,6 +804,18 @@ const CATEGORIAS = [
 const SUBCATS = CATEGORIAS.flatMap(c => (c.sub || []).map(sc => ({ ...sc, parent: c.id, color: c.color })));
 // Por si quedó algún producto con una categoría vieja
 const CAT_VIEJA = { lavandinas: "lavandina", bano: "banos", papel: "papeles", aromas: "multiuso" };
+// "Combos y ofertas" con su desplegable. Se arma solo: un combo es "de papel" si la mayoría de lo que trae son papeles;
+// "Ofertas especiales" son los productos sueltos que tienen precio anterior (rebajados).
+const esComboPapel = p => (p.incluye || []).filter(([id]) => byId(id) && inCat(byId(id), "papeles")).length * 2 > (p.incluye || []).length;
+const OFERTAS = { id: "ofertas", nombre: "Combos y ofertas", emoji: "🔥", color: "#fff1c2",
+  sub: [
+    { id: "combos-limpieza",    nombre: "Combos de limpieza", emoji: "🎁", test: p => p.combo && !esComboPapel(p) },
+    { id: "combos-papel",       nombre: "Combos de papel",    emoji: "🧻", test: p => p.combo && esComboPapel(p) },
+    { id: "ofertas-especiales", nombre: "Ofertas especiales", emoji: "🔥", test: p => !p.combo && !!p.antes },
+  ],
+  cols: [["combos-limpieza"], ["combos-papel"], ["ofertas-especiales"]] };
+OFERTAS.sub.forEach(sc => { sc.parent = "ofertas"; sc.color = OFERTAS.color; });
+const MENU_DESPLEGABLES = [OFERTAS, ...CATEGORIAS.filter(c => c.sub)];
 
 // PRODUCTOS DE EJEMPLO — después se cargan desde el panel de administración.
 // antes = precio anterior (para ofertas) · etiquetas: "oferta", "nuevo", "top" (más vendido)
@@ -941,7 +953,8 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const fmt = n => "$" + Math.round(n).toLocaleString("es-AR");
 const catOf = id => id === "combos" ? { nombre: "Combos", emoji: "🎁", color: "#fff1c2" }
-  : CATEGORIAS.find(c => c.id === id) || SUBCATS.find(c => c.id === (CAT_VIEJA[id] || id)) || { nombre: "", emoji: "🧼", color: "#f4f4f4" };
+  : id === "ofertas" ? OFERTAS : OFERTAS.sub.find(c => c.id === id)
+  || CATEGORIAS.find(c => c.id === id) || SUBCATS.find(c => c.id === (CAT_VIEJA[id] || id)) || { nombre: "", emoji: "🧼", color: "#f4f4f4" };
 // ¿El producto entra en esta categoría? (una categoría con subcategorías incluye todas las suyas)
 const inCat = (p, id) => {
   const ids = [p.cat, ...(p.extraCats || [])].map(c => CAT_VIEJA[c] || c);
@@ -1028,15 +1041,16 @@ function renderCarousels() {
 /* ---------- Catálogo completo ---------- */
 const state = { cat: "todos", q: "", sort: "rel" };
 function renderChips() {
-  const cur = catOf(state.cat), parent = CATEGORIAS.find(c => c.id === (cur.parent || state.cat) && c.sub);
+  const cur = catOf(state.cat), parent = MENU_DESPLEGABLES.find(c => c.id === (cur.parent || state.cat));
   const list = [{ id: "todos", nombre: "Todos" }, { id: "ofertas", nombre: "🔥 Combos y ofertas" }, ...CATEGORIAS,
                 ...(parent ? parent.sub.map(sc => ({ id: sc.id, nombre: "↳ " + sc.nombre })) : [])];
   $("#chips").innerHTML = list.map(c => `<button class="chip ${state.cat === c.id ? "on" : ""}" data-cat="${c.id}">${c.nombre}</button>`).join("");
 }
 function renderGrid() {
   const q = norm(state.q);
+  const subOferta = OFERTAS.sub.find(sc => sc.id === state.cat);
   let list = PRODUCTOS.filter(p =>
-    (state.cat === "todos" || (state.cat === "ofertas" ? (!!p.antes || p.combo) : inCat(p, state.cat))) &&
+    (state.cat === "todos" || (state.cat === "ofertas" ? (!!p.antes || p.combo) : subOferta ? subOferta.test(p) : inCat(p, state.cat))) &&
     (!q || norm(p.nombre + " " + catOf(p.cat).nombre + " " + (p.desc || "")).includes(q)));
   const score = p => (p.sinStock ? -10 : 0) + (p.combo ? 5 : 0) + (has(p, "top") ? 2 : 0) + (p.antes ? 1 : 0);
   if (state.sort === "rel") list.sort((a, b) => score(b) - score(a) || (b.ventas || 0) - (a.ventas || 0));
@@ -1047,7 +1061,7 @@ function renderGrid() {
   $("#catTitle").textContent = title;
   $("#results").textContent = `${list.length} producto${list.length === 1 ? "" : "s"}`;
   $("#grid").innerHTML = list.length ? list.map(cardHTML).join("")
-    : `<div class="empty"><img class="masc" src="img/escoba.png" alt="" style="margin:0 auto 10px;width:90px"><b>No encontramos “${state.q}”.</b><br>Escribinos: seguro lo tenemos en el local.</div>`;
+    : `<div class="empty"><img class="masc" src="img/escoba.png" alt="" style="margin:0 auto 10px;width:90px">${state.q ? `<b>No encontramos “${state.q}”.</b>` : `<b>Pronto vas a encontrar productos acá.</b>`}<br>Escribinos: seguro lo tenemos en el local.</div>`;
 }
 function goCatalog(cat) {
   if (cat) state.cat = cat;
@@ -1226,14 +1240,14 @@ paintIcons();
 $("#demoBar").hidden = !CONFIG.demo;
 const av = CONFIG.avisos.map(a => `<span>${a}</span>`).join("");
 $("#marquee").innerHTML = av + av + av + av;
-$("#catsNav").innerHTML = `<a href="#productos" data-gocat="todos">Todos los productos</a><a href="#productos" data-gocat="ofertas">Combos y ofertas</a>` +
+$("#catsNav").innerHTML = `<a href="#productos" data-gocat="todos">Todos los productos</a><a href="#productos" data-gocat="ofertas" data-mega="ofertas">Combos y ofertas<span class="car">▼</span></a>` +
   CATEGORIAS.map(c => `<a href="#productos" data-gocat="${c.id}"${c.sub ? ` data-mega="${c.id}"` : ""}>${c.nombre}${c.sub ? `<span class="car">▼</span>` : ""}</a>`).join("");
 // Desplegable de las categorías con subcategorías (se abre al pasar el mouse)
 (() => {
   const nav = $("#catsNavBox"), mega = $("#mega");
   let timer;
   const open = id => {
-    const c = CATEGORIAS.find(x => x.id === id), byId = sid => c.sub.find(sc => sc.id === sid);
+    const c = MENU_DESPLEGABLES.find(x => x.id === id), byId = sid => c.sub.find(sc => sc.id === sid);
     const cols = c.cols || [c.sub.map(sc => sc.id)];
     mega.innerHTML = `<div class="mega-in">${cols.map(col => `<div class="mega-col">${col.map(sid => `<a href="#productos" data-gocat="${sid}">${byId(sid).nombre}</a>`).join("")}</div>`).join("")}
       <a class="all" href="#productos" data-gocat="${c.id}">Ver todos los ${c.nombre.toLowerCase()} →</a></div>`;
@@ -1248,7 +1262,8 @@ $("#catsNav").innerHTML = `<a href="#productos" data-gocat="todos">Todos los pro
   $("#catsNav").addEventListener("click", () => close());
 })();
 $("#catCircles").innerHTML = CATEGORIAS.map(c => `<a class="cat-c" href="#productos" data-gocat="${c.id}"><div class="circ" style="background:${c.color}">${c.foto ? `<img src="${c.foto}" alt="">` : c.emoji}</div>${c.nombre}</a>`).join("");
-$("#menuCats").innerHTML = `<a href="#combos" data-close style="color:var(--pink);font-weight:700"><span class="e">🎁</span>Combos armados</a><a href="#productos" data-gocat="ofertas"><span class="e">🔥</span>Combos y ofertas</a>` + CATEGORIAS.map(c => `<a href="#productos" data-gocat="${c.id}"><span class="e">${c.emoji}</span>${c.nombre}</a>` +
+$("#menuCats").innerHTML = `<a href="#combos" data-close style="color:var(--pink);font-weight:700"><span class="e">🎁</span>Combos armados</a><a href="#productos" data-gocat="ofertas"><span class="e">🔥</span>Combos y ofertas</a>` +
+  OFERTAS.sub.map(sc => `<a class="sub" href="#productos" data-gocat="${sc.id}">${sc.nombre}</a>`).join("") + CATEGORIAS.map(c => `<a href="#productos" data-gocat="${c.id}"><span class="e">${c.emoji}</span>${c.nombre}</a>` +
   (c.sub || []).map(sc => `<a class="sub" href="#productos" data-gocat="${sc.id}">${sc.nombre}</a>`).join("")).join("");
 $("#ftCats").innerHTML = CATEGORIAS.map(c => `<li><a href="#productos" data-gocat="${c.id}">${c.nombre}</a></li>`).join("");
 $("#zones").innerHTML = CONFIG.zonas.map((z, i) => `<span class="zone ${i ? "" : "home"}">${i ? "" : "🏠 "}${z}</span>`).join("");
